@@ -1,0 +1,104 @@
+@prefix lp: <http://example.org/littleprince#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+lp:Character a rdfs:Class ;
+    rdfs:label "Character" ;
+    rdfs:comment "A being that acts in the story (person, animal or flower)." .
+
+lp:Inhabitant a rdfs:Class ;
+    rdfs:label "Inhabitant" ;
+    rdfs:comment "A character who lives alone on one of the six small planets." ;
+    rdfs:subClassOf lp:Character .
+
+lp:Place a rdfs:Class ;
+    rdfs:label "Place" ;
+    rdfs:comment "A location in the story." .
+
+lp:Planet a rdfs:Class ;
+    rdfs:label "Planet" ;
+    rdfs:comment "A planet or asteroid visited or inhabited in the story." ;
+    rdfs:subClassOf lp:Place .
+
+lp:RealPerson a rdfs:Class ;
+    rdfs:label "RealPerson" ;
+    rdfs:comment "A real person connected to the writing of the book." .
+
+lp:BIT a rdf:Property ;
+    rdfs:label "BIT" ;
+    rdfs:comment "A character bit another." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Character .
+
+lp:CRASHED_IN a rdf:Property ;
+    rdfs:label "CRASHED_IN" ;
+    rdfs:comment "A character's plane crashed in a place." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Place .
+
+lp:DISCOVERED a rdf:Property ;
+    rdfs:label "DISCOVERED" ;
+    rdfs:comment "A character discovered a planet." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Planet .
+
+lp:FOUND a rdf:Property ;
+    rdfs:label "FOUND" ;
+    rdfs:comment "A character found a place." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Place .
+
+lp:INSPIRED a rdf:Property ;
+    rdfs:label "INSPIRED" ;
+    rdfs:comment "A real person inspired a character." ;
+    rdfs:domain lp:RealPerson ;
+    rdfs:range lp:Character .
+
+lp:LIVES_ON a rdf:Property ;
+    rdfs:label "LIVES_ON" ;
+    rdfs:comment "A character lives on a planet." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Planet .
+
+lp:LOCATED_ON a rdf:Property ;
+    rdfs:label "LOCATED_ON" ;
+    rdfs:comment "A place lies inside another place." ;
+    rdfs:domain lp:Place ;
+    rdfs:range lp:Place .
+
+lp:LOVES a rdf:Property ;
+    rdfs:label "LOVES" ;
+    rdfs:comment "A character loves another." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Character .
+
+lp:MARRIED_TO a rdf:Property ;
+    rdfs:label "MARRIED_TO" ;
+    rdfs:comment "Two real people were married." ;
+    rdfs:domain lp:RealPerson ;
+    rdfs:range lp:RealPerson .
+
+lp:MET a rdf:Property ;
+    rdfs:label "MET" ;
+    rdfs:comment "Two characters met." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Character .
+
+lp:RECOMMENDED a rdf:Property ;
+    rdfs:label "RECOMMENDED" ;
+    rdfs:comment "A character advised visiting a planet." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Planet .
+
+lp:TAMED a rdf:Property ;
+    rdfs:label "TAMED" ;
+    rdfs:comment "A character has tamed (created ties with) another." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Character .
+
+lp:VISITED a rdf:Property ;
+    rdfs:label "VISITED" ;
+    rdfs:comment "A character travelled to a place." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Place .
+

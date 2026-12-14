@@ -1,0 +1,426 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>INF 528 Assignment 4 - The Little Prince</title>
+<style>
+@page { size: A4; margin: 17mm 17mm 16mm 17mm; }
+body { font-family: 'Times New Roman', Times, serif; font-size: 10.3pt; line-height: 1.27; color: #111; }
+h1 { font-size: 15pt; text-align: center; margin: 0 0 2px; }
+.sub { text-align: center; font-size: 10pt; margin-bottom: 10px; }
+h2 { font-size: 11.6pt; margin: 11px 0 4px; }
+h3 { font-size: 10.6pt; margin: 8px 0 3px; }
+p { margin: 3px 0 5px; text-align: justify; }
+pre { font-family: Menlo, Consolas, monospace; font-size: 7.6pt; background: #f4f4f4; padding: 4px 6px;
+       white-space: pre-wrap; margin: 3px 0; border-left: 2px solid #999; }
+pre.tiny { font-size: 6.6pt; padding: 2px 3px; border: 0; }
+table { border-collapse: collapse; width: 100%; font-size: 8.8pt; margin: 4px 0; }
+td, th { border: 1px solid #aaa; padding: 2px 4px; vertical-align: top; text-align: left; }
+th { background: #e9e9e9; }
+.small { font-size: 8.4pt; }
+.test { border: 1px solid #ccc; padding: 3px 6px; margin: 4px 0; page-break-inside: avoid; }
+.fig { text-align: center; margin: 4px 0; }
+.fig img { width: 80%; }
+.cap { font-size: 8.6pt; text-align: center; margin-top: 0; }
+.pb { page-break-before: always; }
+ul { margin: 2px 0 5px 18px; padding: 0; } li { margin: 1px 0; }
+</style></head><body>
+
+<h1>Knowledge Graph Construction and GraphRAG Chatbot Simulation:<br>The Little Prince</h1>
+<div class="sub">INF 528 Advanced Topics in Computer Engineering, Assignment 4, Topic 7<br>
+Emre Çalışır (26421004), Galatasaray University, December 2026</div>
+
+<h2>1. Introduction, chosen topic and LPG construction</h2>
+<p>This assignment applies the formula <i>Labeled Property Graph (LPG) + Ontology + Inference = Knowledge Graph</i>
+to Antoine de Saint-Exupéry's novella <i>The Little Prince</i> (topic 7), and builds a GraphRAG (Text2Cypher)
+chatbot on the resulting Knowledge Graph (KG). Code, data and test logs: <code>https://github.com/emrecalisir/inf528-little-prince-kg</code>. The source text is the English Wikipedia article
+<i>The Little Prince</i> (introduction, <i>Plot</i> and <i>Inspirations</i> sections, about five pages).
+The story suits a graph well: a prince leaves his asteroid B-612, visits six small planets that each have a single
+adult inhabitant, then lands on Earth, where he meets the snake, the fox and the narrator.</p>
+<p>We read the text and wrote a flat entity/relationship list (Appendix 1), e.g.
+<code>The Little Prince -- VISITED --&gt; Planet of the King</code>. From it we wrote the Cypher
+<code>CREATE</code> statements by hand (<code>cypher/01_lpg_create.cypher</code>). The LPG has
+<b>29 nodes</b> (9 Character, 6 Inhabitant,
+8 Planet, 3 other Place, 3 RealPerson)
+and <b>43 relationships</b> of 13 types (LIVES_ON, VISITED, MET, LOCATED_ON, LOVES, TAMED, DISCOVERED,
+RECOMMENDED, CRASHED_IN, FOUND, BIT, INSPIRED, MARRIED_TO). Nodes carry properties such as
+<code>name</code>, <code>role</code>, <code>description</code>, <code>visit_order</code> and
+<code>sunsets_per_day</code> (1440 for the lamplighter's planet). At this stage there is no class or ontology.</p>
+<p><b>(a) Questions the LPG answers directly.</b> Which planets did the prince visit, and in which order
+(<code>VISITED</code> + <code>visit_order</code>)? Who lives on Earth? Who inspired the Rose
+(Consuelo de Saint-Exupéry)? Where did the narrator crash (the Sahara)? Whom did the prince meet on Earth?</p>
+<p><b>(b) A relationship that is not written but can be derived.</b> The prince <i>met</i> the King (and the
+Conceited Man, the Tippler, the Businessman, the Lamplighter and the Geographer): he visited each of their planets,
+and each planet is inhabited by exactly one adult.</p>
+<p><b>(c) Why the LPG cannot answer it yet.</b> The query
+<code>MATCH (:Character {name:'The Little Prince'})-[:MET]-&gt;(k {name:'The King'})</code> returns no rows:
+the text never says "met" for these six encounters, so there is no <code>MET</code> edge. The fact follows only from
+two edges (<code>VISITED</code>, <code>LIVES_ON</code>) plus knowledge that the graph does not hold: that these
+characters are the <i>sole inhabitants</i> of small planets. Without a class for such characters and a rule that
+combines the two edges, the LPG cannot tell this case apart from Earth, where visiting does not mean meeting everyone.</p>
+
+<div class="fig"><img src="../figures/kg_after.png"><p class="cap">Figure 1. The final Knowledge Graph.
+Grey edges are written in the text; red dashed edges were created by inference rule R1.
+(<code>figures/lpg_before.png</code> shows the LPG without them.)</p></div>
+
+<h2>2. Ontology, inference rule and before/after comparison</h2>
+<p><b>Ontology.</b> We wrote a small RDFS ontology with Python's <code>rdflib</code>
+(<code>ontology/build_ontology.py</code> → <code>little_prince.ttl</code>, 82 triples). It defines five classes:
+<code>Character</code>, <code>Place</code> and <code>RealPerson</code>, plus two <code>rdfs:subClassOf</code> relations,
+<code>Inhabitant ⊑ Character</code> and <code>Planet ⊑ Place</code>. All 13 relationship types are declared as
+<code>rdf:Property</code> with <code>rdfs:domain</code> and <code>rdfs:range</code> (e.g. LIVES_ON: Character → Planet,
+INSPIRED: RealPerson → Character). Class and property names are identical to the LPG labels and relationship types.</p>
+<pre>@prefix lp: &lt;http://example.org/littleprince#&gt; .
+@prefix rdf: &lt;http://www.w3.org/1999/02/22-rdf-syntax-ns#&gt; .
+@prefix rdfs: &lt;http://www.w3.org/2000/01/rdf-schema#&gt; .
+
+lp:Character a rdfs:Class ;
+    rdfs:label &quot;Character&quot; ;
+    rdfs:comment &quot;A being that acts in the story (person, animal or flower).&quot; .
+
+lp:Inhabitant a rdfs:Class ;
+    rdfs:label &quot;Inhabitant&quot; ;
+    rdfs:comment &quot;A character who lives alone on one of the six small planets.&quot; ;
+    rdfs:subClassOf lp:Character .
+
+lp:Place a rdfs:Class ;
+    rdfs:label &quot;Place&quot; ;
+    rdfs:comment &quot;A location in the story.&quot; .
+
+lp:Planet a rdfs:Class ;
+    rdfs:label &quot;Planet&quot; ;
+    rdfs:comment &quot;A planet or asteroid visited or inhabited in the story.&quot; ;
+    rdfs:subClassOf lp:Place .
+
+lp:RealPerson a rdfs:Class ;
+    rdfs:label &quot;RealPerson&quot; ;
+...
+lp:LIVES_ON a rdf:Property ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Planet .</pre>
+<p><b>Loading.</b> We used <b>rdflib-neo4j</b> (v1.1) with <code>HANDLE_VOCAB_URI_STRATEGY.IGNORE</code>
+(<code>ontology/load_ontology.py</code>). The ontology becomes <code>:Resource:Class</code> and
+<code>:Resource:Property</code> nodes with <code>uri</code> and <code>label</code>, connected by
+<code>subClassOf</code>, <code>domain</code> and <code>range</code> relationships. A Cypher statement then links every
+story node to its most specific class with <code>INSTANCE_OF</code> (29 links: 9 Character, 6 Inhabitant, 8 Planet,
+3 Place, 3 RealPerson); superclasses are reached through <code>subClassOf</code>.</p>
+<p><b>Domain/range check.</b> <code>cypher/03_domain_range_check.cypher</code> tests every story relationship:
+the subject must be an instance of the declared domain or of one of its subclasses
+(<code>(s)-[:INSTANCE_OF]-&gt;(:Class)-[:subClassOf*0..]-&gt;(domain)</code>), and likewise for the object and the range.
+<b>Result: 43 relationships checked, 0 violations, 0 relationship types missing from the ontology.</b>
+To make sure the check really detects errors, we temporarily added an invalid edge
+(<i>Antoine de Saint-Exupery</i> –LIVES_ON→ <i>The Well</i>); the query reported both problems
+("subject is not a Character", "object is not a Planet"), and we then deleted the test edge.</p>
+<p><b>Inference rule R1</b> (<code>cypher/04_inference_met.cypher</code>):
+<code>VISITED(c, p) ∧ LIVES_ON(i, p) ∧ Inhabitant(i) ⇒ MET(c, i)</code>.
+Assumption: each of the six small planets has a single inhabitant, so a visitor necessarily meets him; the rule is
+restricted to the ontology class <code>Inhabitant</code> so that it does not fire on Earth. The six explicit MET edges
+from the text are marked <code>inferred: false</code>; the rule created <b>6 new MET relationships</b> with
+<code>inferred: true</code>, the rule name and the planet (<code>via</code>).</p>
+<pre>MATCH (c)-[:VISITED]-&gt;(p:Planet)&lt;-[:LIVES_ON]-(i)
+MATCH (i)-[:INSTANCE_OF]-&gt;(:Resource:Class {label: 'Inhabitant'})
+WHERE c &lt;&gt; i AND NOT EXISTS { MATCH (c)-[:MET]-(i) }
+MERGE (c)-[m:MET]-&gt;(i)
+  ON CREATE SET m.inferred = true, m.rule = 'R1: ...', m.via = p.name</pre>
+<p><b>(a) Before/after.</b> In the LPG stage I could not answer <i>"Did the Little Prince meet the King?"</i> because
+the meeting is never written in the text and the graph had no notion that the King is the sole inhabitant of his
+planet. After adding the ontology (the class <code>Inhabitant</code>) and inference rule R1, the
+<code>MET</code> relationship (marked <code>inferred: true</code>) became part of the graph, and I can now answer this
+question. The same query that returned no rows now returns the King, and the chatbot says the answer came from the
+rule. In total the prince's MET relationships grew from 6 (all explicit) to 12 (6 explicit, 6 inferred).</p>
+<p><b>(b)</b> The Turtle excerpt and the check result are shown above; the loading method is rdflib-neo4j.</p>
+
+<h2>3. GraphRAG chatbot design</h2>
+<p>The chatbot (<code>chatbot/graphrag.py</code>, Colab notebook <code>little_prince_graphrag.ipynb</code>) follows
+<i>question → LLM (Text2Cypher) → Neo4j → LLM (grounded answer)</i>:</p>
+<ul>
+<li><b>Schema in the prompt.</b> The schema is read from the database: labels with their properties, every
+relationship pattern with its direction (e.g. <code>(:Character)-[:LIVES_ON]-&gt;(:Planet)</code>), the meaning of
+<code>inferred</code>, and the exact node names. Ontology nodes are left out.</li>
+<li><b>Text2Cypher.</b> The LLM writes one read-only query. The runner refuses write clauses and uses a READ
+transaction. If Neo4j returns an error, the error is sent back to the LLM once for a corrected query.</li>
+<li><b>Grounded answer.</b> The rows go back to the LLM with the instruction to use only these facts.</li>
+<li><b>Explicit or inferred.</b> The <code>Source:</code> line is computed in code from the <code>inferred</code>
+values in the result (explicit, inferred or mixed) and appended to every answer, so it does not depend on the LLM.</li>
+<li><b>LLM backends.</b> <code>ollama</code> (local model), <code>anthropic</code> (API key from Colab secrets) and
+<code>manual</code> (copy the prompt into any chat interface). All tests below used the free local model
+<b>qwen3:8b</b> via Ollama at temperature 0, against Neo4j 5.26.</li>
+</ul>
+
+<h2>4. Test results and error analysis</h2>
+<p>We tested eight questions of six types: entity information, relationship (general, explicit and inferred),
+path-finding, listing (with and without inferred edges) and comparison. We ran the whole set four times while
+improving the prompt; every attempt is stored in <code>results/</code>. With the first prompt only
+<b>3 of 8</b> questions produced a query that ran, and only <b>2</b> returned data. With the final prompt
+<b>8 of 8</b> queries ran on the first attempt and <b>8 of 8</b> returned the expected data.
+Three representative tests (full table in Appendix 5):</p>
+<div class='test'><p><b>Relationship (explicit):</b> <i>Did the Little Prince meet the Fox?</i></p><pre>MATCH (p:Character {name: &#x27;The Little Prince&#x27;})-[m:MET]-&gt;(s:Character {name: &#x27;The Fox&#x27;})
+RETURN p.name AS who, s.name AS met, m.inferred AS inferred, m.rule AS rule</pre><p class='small'><b>Raw result:</b> [{&quot;who&quot;: &quot;The Little Prince&quot;, &quot;met&quot;: &quot;The Fox&quot;, &quot;inferred&quot;: false, &quot;rule&quot;: null}]</p><p class='small'><b>Answer:</b> The Little Prince met the Fox. The relationship is explicitly stated in the book, as indicated by the inferred value of false.<br>Source: explicit relationships written in the book (no inferred relationship was used).</p></div>
+<div class='test'><p><b>Relationship (inferred):</b> <i>Did the Little Prince meet the King?</i></p><pre>MATCH (p:Character {name: &#x27;The Little Prince&#x27;})-[m:MET]-&gt;(s:Character {name: &#x27;The King&#x27;})
+RETURN p.name AS who, s.name AS met, m.inferred AS inferred, m.rule AS rule</pre><p class='small'><b>Raw result:</b> [{&quot;who&quot;: &quot;The Little Prince&quot;, &quot;met&quot;: &quot;The King&quot;, &quot;inferred&quot;: true, &quot;rule&quot;: &quot;R1: VISITED(c,p) AND LIVES_ON(i,p) AND Inhabitant(i) =&gt; MET(c,i)&quot;}]</p><p class='small'><b>Answer:</b> Yes, the Little Prince met the King. This relationship was inferred based on the rule that if a character visits another and the latter lives on a planet, they are considered to have met.<br>Source: this answer was produced by the graph&#x27;s inference rule R1 (inferred = true).</p></div>
+<div class='test'><p><b>Path-finding:</b> <i>How is Silvia Hamilton Reinhardt connected to the Little Prince?</i></p><pre>MATCH p = shortestPath((x {name: &#x27;Silvia Hamilton Reinhardt&#x27;})-[*..4]-(y {name: &#x27;The Little Prince&#x27;}))
+RETURN [r IN relationships(p) | startNode(r).name + &#x27; -[&#x27; + type(r) + &#x27;]-&gt; &#x27; + endNode(r).name] AS steps</pre><p class='small'><b>Raw result:</b> [{&quot;steps&quot;: [&quot;Silvia Hamilton Reinhardt -[INSPIRED]-&gt; The Fox&quot;, &quot;The Little Prince -[TAMED]-&gt; The Fox&quot;]}]</p><p class='small'><b>Answer:</b> Silvia Hamilton Reinhardt is connected to The Little Prince through the relationship of being inspired by The Fox, which is also tamed by The Little Prince. This indicates a thematic connection through the character of The Fox in the story.<br>Source: explicit relationships written in the book (no inferred relationship was used).</p></div>
+<p><b>Cases in which the LLM produced a wrong query, and the fixes.</b></p>
+<ul>
+<li><i>Unnamed relationship variable</i> (5 of 8 questions in round 1): the model read properties from a relationship
+it had not named, e.g. <code>(c)-[:MET]-&gt;(k).inferred</code>, <code>MET.inferred</code> or an undefined
+<code>r</code>; the one-time error feedback did not help, as the model repeated the same mistake. Fix: a rule
+("give the relationship a variable: <code>-[m:MET]-&gt;</code> … <code>m.inferred</code>") and one example.</li>
+<li><i>Outdated syntax</i>: <code>size((f)-[]-&gt;())</code>, removed in Neo4j 5; the corrected attempt invented a
+<code>FROM</code> clause. Fix: a rule to use <code>COUNT { }</code>.</li>
+<li><i>Wrong guess instead of a path query</i>: for "How is Silvia Hamilton Reinhardt connected to the Little Prince?"
+the model guessed a <code>MARRIED_TO</code> edge, got no rows, and the bot answered "not in the graph". Fix: a
+<code>shortestPath</code> template.</li>
+<li><i>Wrong property name</i>: <code>p.sunsets_per</code> instead of <code>p.sunsets_per_day</code>, so the 1440 sunsets
+were missed in round 1; with the schema rules this did not recur.</li>
+<li><i>Errors in the answer, not the query</i> (round 2): the model read <code>inferred: false</code> as "the prince did
+not meet the fox", and counted the ontology link <code>INSTANCE_OF</code> as a story relationship. Fixes: an answer
+rule ("<code>inferred = false</code> means written in the book, never 'did not happen'") and excluding
+<code>INSTANCE_OF</code> when counting. We also moved the explicit/inferred label from the LLM into code after the
+model labelled a plain count as "inferred".</li>
+<li><i>Lost direction in paths</i> (round 3): the path returned only relationship types, and the model said the prince
+"is tamed by" the fox. Fix: the query returns directed steps (<code>The Little Prince -[TAMED]-&gt; The Fox</code>).</li>
+</ul>
+<p>One extra run failed only because of a bug in our own prompt template (doubled braces copied into the
+examples); it is not counted as a model error.</p>
+
+<h2>5. Discussion and limitations</h2>
+<p>The ontology added two things the LPG lacked: a check that every relationship makes sense (domain/range) and a
+safe basis for inference (R1 fires only for the class <code>Inhabitant</code>). R1 is still an assumption, true for
+this story's six one-person planets but not a general law. The graph is small and hand-made (29 nodes), so it covers
+only the main plot; e.g. the sheep, the baobabs and the volcanoes are properties rather than nodes. RDFS does not
+reason by itself in Neo4j: subclass, domain and range are used only through our Cypher queries. The 8B local model
+needed explicit rules and examples to write correct Cypher; with them all eight test queries worked, but answer
+wording can still be imprecise (the final path answer says Reinhardt is "inspired by the Fox" instead of the reverse),
+which is why the provenance line is computed in code.</p>
+
+<h2>6. Conclusion</h2>
+<p>Starting from about five pages of text we built an LPG of 29 nodes and 43 relationships, added an
+RDFS ontology loaded with rdflib-neo4j, validated all relationships against it, and derived six new MET relationships
+with a class-aware Cypher rule. A question that the LPG could not answer ("Did the prince meet the King?") is
+answered after the transformation, with a source line showing that the answer comes from the inference rule. The
+GraphRAG chatbot's queries ran and returned the expected data for all eight test questions once the Text2Cypher
+prompt contained the schema, explicit rules and two examples.</p>
+
+<h2>References</h2>
+<p class="small">[1] Wikipedia contributors, "The Little Prince", <i>Wikipedia</i>, accessed 8 December 2026.
+[2] Neo4j, <i>rdflib-neo4j</i> documentation and package v1.1. [3] W3C, <i>RDF Schema 1.1</i>, 2014.
+[4] S. N. Turhan, INF 528 lecture notes: "Combining Large Language Models with Knowledge Graphs" and
+"Performance Optimisation Techniques", Galatasaray University, 2026.</p>
+
+<h2>AI-use note</h2>
+<p class="small">As the assignment encourages, I used LLMs actively. I used Claude (Anthropic) as a coding and writing
+assistant to draft the entity/relationship list from the source text, the Cypher statements, the rdflib ontology and loader,
+the chatbot code, the test script, and first drafts of this report and the slides. I was personally involved in each of these
+parts: I chose the topic and the source text, read and checked the entity/relationship list and the graph against the text,
+reviewed the ontology, the inference rule and its assumption, went through the chatbot tests and the error analysis, and
+read, corrected and edited the report and the slides. Every query was run on Neo4j (local 5.26 and Aura Free), and all
+numbers in this report come from those runs. The chatbot's own LLM in all reported tests was qwen3:8b, run locally with
+Ollama.</p>
+
+<div class="pb"></div>
+<h2>Appendix 1. Entity and relationship list</h2>
+<table><tr><th>Entity</th><th>Labels</th></tr><tr><td>The Little Prince</td><td>Character</td></tr><tr><td>The Narrator</td><td>Character</td></tr><tr><td>The Rose</td><td>Character</td></tr><tr><td>The Fox</td><td>Character</td></tr><tr><td>The Snake</td><td>Character</td></tr><tr><td>The Desert Flower</td><td>Character</td></tr><tr><td>The Turkish Astronomer</td><td>Character</td></tr><tr><td>The Railway Switchman</td><td>Character</td></tr><tr><td>The Merchant</td><td>Character</td></tr><tr><td>The King</td><td>Character, Inhabitant</td></tr><tr><td>The Conceited Man</td><td>Character, Inhabitant</td></tr><tr><td>The Tippler</td><td>Character, Inhabitant</td></tr><tr><td>The Businessman</td><td>Character, Inhabitant</td></tr><tr><td>The Lamplighter</td><td>Character, Inhabitant</td></tr><tr><td>The Geographer</td><td>Character, Inhabitant</td></tr><tr><td>Asteroid B-612</td><td>Place, Planet</td></tr><tr><td>Planet of the King</td><td>Place, Planet</td></tr><tr><td>Planet of the Conceited Man</td><td>Place, Planet</td></tr><tr><td>Planet of the Tippler</td><td>Place, Planet</td></tr><tr><td>Planet of the Businessman</td><td>Place, Planet</td></tr><tr><td>Planet of the Lamplighter</td><td>Place, Planet</td></tr><tr><td>Planet of the Geographer</td><td>Place, Planet</td></tr><tr><td>Earth</td><td>Place, Planet</td></tr><tr><td>Sahara Desert</td><td>Place</td></tr><tr><td>Rose Garden</td><td>Place</td></tr><tr><td>The Well</td><td>Place</td></tr><tr><td>Antoine de Saint-Exupery</td><td>RealPerson</td></tr><tr><td>Consuelo de Saint-Exupery</td><td>RealPerson</td></tr><tr><td>Silvia Hamilton Reinhardt</td><td>RealPerson</td></tr></table>
+<table><tr><th>Subject</th><th>Relationship</th><th>Object</th></tr><tr><td>The Little Prince</td><td>LIVES_ON</td><td>Asteroid B-612</td></tr><tr><td>The Rose</td><td>LIVES_ON</td><td>Asteroid B-612</td></tr><tr><td>The King</td><td>LIVES_ON</td><td>Planet of the King</td></tr><tr><td>The Conceited Man</td><td>LIVES_ON</td><td>Planet of the Conceited Man</td></tr><tr><td>The Tippler</td><td>LIVES_ON</td><td>Planet of the Tippler</td></tr><tr><td>The Businessman</td><td>LIVES_ON</td><td>Planet of the Businessman</td></tr><tr><td>The Lamplighter</td><td>LIVES_ON</td><td>Planet of the Lamplighter</td></tr><tr><td>The Geographer</td><td>LIVES_ON</td><td>Planet of the Geographer</td></tr><tr><td>The Fox</td><td>LIVES_ON</td><td>Earth</td></tr><tr><td>The Snake</td><td>LIVES_ON</td><td>Earth</td></tr><tr><td>The Desert Flower</td><td>LIVES_ON</td><td>Earth</td></tr><tr><td>The Railway Switchman</td><td>LIVES_ON</td><td>Earth</td></tr><tr><td>The Merchant</td><td>LIVES_ON</td><td>Earth</td></tr><tr><td>The Little Prince</td><td>VISITED</td><td>Planet of the King</td></tr><tr><td>The Little Prince</td><td>VISITED</td><td>Planet of the Conceited Man</td></tr><tr><td>The Little Prince</td><td>VISITED</td><td>Planet of the Tippler</td></tr><tr><td>The Little Prince</td><td>VISITED</td><td>Planet of the Businessman</td></tr><tr><td>The Little Prince</td><td>VISITED</td><td>Planet of the Lamplighter</td></tr><tr><td>The Little Prince</td><td>VISITED</td><td>Planet of the Geographer</td></tr><tr><td>The Little Prince</td><td>VISITED</td><td>Earth</td></tr><tr><td>The Little Prince</td><td>VISITED</td><td>Sahara Desert</td></tr><tr><td>The Little Prince</td><td>VISITED</td><td>Rose Garden</td></tr><tr><td>Sahara Desert</td><td>LOCATED_ON</td><td>Earth</td></tr><tr><td>Rose Garden</td><td>LOCATED_ON</td><td>Earth</td></tr><tr><td>The Well</td><td>LOCATED_ON</td><td>Sahara Desert</td></tr><tr><td>The Little Prince</td><td>MET</td><td>The Narrator</td></tr><tr><td>The Little Prince</td><td>MET</td><td>The Snake</td></tr><tr><td>The Little Prince</td><td>MET</td><td>The Desert Flower</td></tr><tr><td>The Little Prince</td><td>MET</td><td>The Fox</td></tr><tr><td>The Little Prince</td><td>MET</td><td>The Railway Switchman</td></tr><tr><td>The Little Prince</td><td>MET</td><td>The Merchant</td></tr><tr><td>The Little Prince</td><td>LOVES</td><td>The Rose</td></tr><tr><td>The Little Prince</td><td>TAMED</td><td>The Rose</td></tr><tr><td>The Little Prince</td><td>TAMED</td><td>The Fox</td></tr><tr><td>The Turkish Astronomer</td><td>DISCOVERED</td><td>Asteroid B-612</td></tr><tr><td>The Geographer</td><td>RECOMMENDED</td><td>Earth</td></tr><tr><td>The Narrator</td><td>CRASHED_IN</td><td>Sahara Desert</td></tr><tr><td>The Narrator</td><td>FOUND</td><td>The Well</td></tr><tr><td>The Snake</td><td>BIT</td><td>The Little Prince</td></tr><tr><td>Consuelo de Saint-Exupery</td><td>INSPIRED</td><td>The Rose</td></tr><tr><td>Silvia Hamilton Reinhardt</td><td>INSPIRED</td><td>The Fox</td></tr><tr><td>Antoine de Saint-Exupery</td><td>INSPIRED</td><td>The Narrator</td></tr><tr><td>Antoine de Saint-Exupery</td><td>MARRIED_TO</td><td>Consuelo de Saint-Exupery</td></tr></table>
+<p class="small">Added by rule R1 (inferred: true): The Little Prince –MET→ The King, The Conceited Man, The Tippler,
+The Businessman, The Lamplighter, The Geographer.</p>
+
+<h2>Appendix 2. Graph schema (as given to the LLM)</h2>
+<pre>Node labels and their properties:
+  (:Character) properties: description, name, role
+  (:Inhabitant) properties: description, name, role
+  (:Place) properties: day_length, description, features, name, size, sunsets_per_day, type, visit_order
+  (:Planet) properties: day_length, features, name, size, sunsets_per_day, visit_order
+  (:RealPerson) properties: city, name, nationality, occupation
+Note: an Inhabitant node also has the label Character; a Planet node also has the label Place.
+Relationship patterns (direction matters):
+  (:Character)-[:BIT]-&gt;(:Character)
+  (:Character)-[:CRASHED_IN]-&gt;(:Place)
+  (:Character)-[:DISCOVERED]-&gt;(:Planet)
+  (:Character)-[:FOUND]-&gt;(:Place)
+  (:RealPerson)-[:INSPIRED]-&gt;(:Character)
+  (:Character)-[:LIVES_ON]-&gt;(:Planet)
+  (:Inhabitant)-[:LIVES_ON]-&gt;(:Planet)
+  (:Place)-[:LOCATED_ON]-&gt;(:Place)
+  (:Place)-[:LOCATED_ON]-&gt;(:Planet)
+  (:Character)-[:LOVES]-&gt;(:Character)
+  (:RealPerson)-[:MARRIED_TO]-&gt;(:RealPerson)
+  (:Character)-[:MET]-&gt;(:Character)  relationship properties: inferred
+  (:Character)-[:MET]-&gt;(:Inhabitant)  relationship properties: inferred, rule, via
+  (:Inhabitant)-[:RECOMMENDED]-&gt;(:Planet)
+  (:Character)-[:TAMED]-&gt;(:Character)
+  (:Character)-[:VISITED]-&gt;(:Place)
+  (:Character)-[:VISITED]-&gt;(:Planet)  relationship properties: order
+Each story node is also linked to its ontology class: (n)-[:INSTANCE_OF]-&gt;(c:Class {label: &#x27;Inhabitant&#x27;}).
+MET relationships have the property inferred: false (written in the book) or true (created by the inference rule R1, with properties rule and via).
+Exact node names: Antoine de Saint-Exupery; Asteroid B-612; Consuelo de Saint-Exupery; Earth; Planet of the Businessman; Planet of the Conceited Man; Planet of the Geographer; Planet of the King; Planet of the Lamplighter; Planet of the Tippler; Rose Garden; Sahara Desert; Silvia Hamilton Reinhardt; The Businessman; The Conceited Man; The Desert Flower; The Fox; The Geographer; The King; The Lamplighter; The Little Prince; The Merchant; The Narrator; The Railway Switchman; The Rose; The Snake; The Tippler; The Turkish Astronomer; The Well</pre>
+
+<h2>Appendix 3. Full RDFS ontology (Turtle)</h2>
+<pre>@prefix lp: &lt;http://example.org/littleprince#&gt; .
+@prefix rdf: &lt;http://www.w3.org/1999/02/22-rdf-syntax-ns#&gt; .
+@prefix rdfs: &lt;http://www.w3.org/2000/01/rdf-schema#&gt; .
+
+lp:Character a rdfs:Class ;
+    rdfs:label &quot;Character&quot; ;
+    rdfs:comment &quot;A being that acts in the story (person, animal or flower).&quot; .
+
+lp:Inhabitant a rdfs:Class ;
+    rdfs:label &quot;Inhabitant&quot; ;
+    rdfs:comment &quot;A character who lives alone on one of the six small planets.&quot; ;
+    rdfs:subClassOf lp:Character .
+
+lp:Place a rdfs:Class ;
+    rdfs:label &quot;Place&quot; ;
+    rdfs:comment &quot;A location in the story.&quot; .
+
+lp:Planet a rdfs:Class ;
+    rdfs:label &quot;Planet&quot; ;
+    rdfs:comment &quot;A planet or asteroid visited or inhabited in the story.&quot; ;
+    rdfs:subClassOf lp:Place .
+
+lp:RealPerson a rdfs:Class ;
+    rdfs:label &quot;RealPerson&quot; ;
+    rdfs:comment &quot;A real person connected to the writing of the book.&quot; .
+
+lp:BIT a rdf:Property ;
+    rdfs:label &quot;BIT&quot; ;
+    rdfs:comment &quot;A character bit another.&quot; ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Character .
+
+lp:CRASHED_IN a rdf:Property ;
+    rdfs:label &quot;CRASHED_IN&quot; ;
+    rdfs:comment &quot;A character&#x27;s plane crashed in a place.&quot; ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Place .
+
+lp:DISCOVERED a rdf:Property ;
+    rdfs:label &quot;DISCOVERED&quot; ;
+    rdfs:comment &quot;A character discovered a planet.&quot; ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Planet .
+
+lp:FOUND a rdf:Property ;
+    rdfs:label &quot;FOUND&quot; ;
+    rdfs:comment &quot;A character found a place.&quot; ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Place .
+
+lp:INSPIRED a rdf:Property ;
+    rdfs:label &quot;INSPIRED&quot; ;
+    rdfs:comment &quot;A real person inspired a character.&quot; ;
+    rdfs:domain lp:RealPerson ;
+    rdfs:range lp:Character .
+
+lp:LIVES_ON a rdf:Property ;
+    rdfs:label &quot;LIVES_ON&quot; ;
+    rdfs:comment &quot;A character lives on a planet.&quot; ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Planet .
+
+lp:LOCATED_ON a rdf:Property ;
+    rdfs:label &quot;LOCATED_ON&quot; ;
+    rdfs:comment &quot;A place lies inside another place.&quot; ;
+    rdfs:domain lp:Place ;
+    rdfs:range lp:Place .
+
+lp:LOVES a rdf:Property ;
+    rdfs:label &quot;LOVES&quot; ;
+    rdfs:comment &quot;A character loves another.&quot; ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Character .
+
+lp:MARRIED_TO a rdf:Property ;
+    rdfs:label &quot;MARRIED_TO&quot; ;
+    rdfs:comment &quot;Two real people were married.&quot; ;
+    rdfs:domain lp:RealPerson ;
+    rdfs:range lp:RealPerson .
+
+lp:MET a rdf:Property ;
+    rdfs:label &quot;MET&quot; ;
+    rdfs:comment &quot;Two characters met.&quot; ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Character .
+
+lp:RECOMMENDED a rdf:Property ;
+    rdfs:label &quot;RECOMMENDED&quot; ;
+    rdfs:comment &quot;A character advised visiting a planet.&quot; ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Planet .
+
+lp:TAMED a rdf:Property ;
+    rdfs:label &quot;TAMED&quot; ;
+    rdfs:comment &quot;A character has tamed (created ties with) another.&quot; ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Character .
+
+lp:VISITED a rdf:Property ;
+    rdfs:label &quot;VISITED&quot; ;
+    rdfs:comment &quot;A character travelled to a place.&quot; ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Place .
+
+</pre>
+
+<h2>Appendix 4. Prompts</h2>
+<h3>Text2Cypher prompt</h3><pre>You translate questions about the book &quot;The Little Prince&quot; into one Neo4j Cypher query.
+
+Graph schema:
+{schema}
+
+Rules:
+- Use only the labels, relationship types, directions and properties listed above.
+- Match nodes by their exact name, e.g. (p:Character {{name: &#x27;The Little Prince&#x27;}}).
+- Read-only query: no CREATE, MERGE, SET or DELETE.
+- Return readable values (names, properties), not whole nodes.
+- When the answer uses a MET relationship, also return its `inferred` property (and `rule` if inferred).
+- Do not use the ontology nodes (:Resource, :Class) unless the question is about classes.
+- Output only the Cypher query, without explanation or markdown fences.
+{extra_rules}{error_hint}
+Question: {question}
+Cypher:</pre>
+<h3>Rules and examples added in round 2 (prompt v2)</h3><pre>- To read a relationship&#x27;s properties, give the relationship a variable: -[m:MET]-&gt; ... RETURN m.inferred.
+  Never write (a)-[:MET]-&gt;(b).inferred and never use a relationship variable you did not define.
+- Use Neo4j 5 syntax: COUNT { (n)--() } to count relationships, not size((n)--()).
+  When counting a character&#x27;s relationships, leave out the ontology link: COUNT { (n)-[r]-() WHERE type(r) &lt;&gt; &#x27;INSTANCE_OF&#x27; }.
+- For &quot;how is X connected to Y&quot; questions use
+  MATCH p = shortestPath((x {name: &#x27;X&#x27;})-[*..4]-(y {name: &#x27;Y&#x27;}))
+  RETURN [r IN relationships(p) | startNode(r).name + &#x27; -[&#x27; + type(r) + &#x27;]-&gt; &#x27; + endNode(r).name] AS steps
+  (each step keeps the real direction of the relationship)
+- For &quot;what is the relationship between X and Y&quot; match any relationship in both directions:
+  MATCH (x {name: &#x27;X&#x27;})-[r]-(y {name: &#x27;Y&#x27;}) RETURN startNode(r).name AS from, type(r) AS relationship, endNode(r).name AS to
+
+Example question: Did the Little Prince meet the Snake?
+Example Cypher:
+MATCH (p:Character {name: &#x27;The Little Prince&#x27;})-[m:MET]-&gt;(s:Character {name: &#x27;The Snake&#x27;})
+RETURN p.name AS who, s.name AS met, m.inferred AS inferred, m.rule AS rule
+
+Example question: Who lives on Earth?
+Example Cypher:
+MATCH (c:Character)-[:LIVES_ON]-&gt;(:Planet {name: &#x27;Earth&#x27;}) RETURN c.name AS character ORDER BY character
+</pre>
+<h3>Answer prompt</h3><pre>You answer questions about the book &quot;The Little Prince&quot; using ONLY the database result below.
+
+Question: {question}
+Cypher query that was run: {cypher}
+Database result (JSON): {result}
+Provenance computed from the result: {provenance}
+
+Rules:
+- Use only facts in the result. If the result is empty, say that the graph does not contain the answer.
+- A row means the relationship EXISTS. inferred = false means it is written in the book;
+  inferred = true means the inference rule created it. inferred = false never means &quot;did not happen&quot;.
+- Answer in 1-4 sentences. Do not add a &quot;Source&quot; line: it is added automatically.
+Answer:</pre>
+
+<h2>Appendix 5. All test questions</h2>
+<table><tr><th>#</th><th>Type / question</th><th>Round 1 (baseline prompt)</th><th>Final Cypher</th><th>Final answer</th></tr>
+<tr><td>1</td><td>Entity information<br><i>Who is the Lamplighter and what is special about his planet?</i></td><td class='small'>OK</td><td><pre class='tiny'>MATCH (c:Character {name: &#x27;The Lamplighter&#x27;})-[:LIVES_ON]-&gt;(p:Planet {name: &#x27;Planet of the Lamplighter&#x27;})
+RETURN c.name AS name, p.size AS size, p.day_length AS day_length, p.sunsets_per_day AS sunsets_per_day, p.features AS features</pre></td><td class='small'>The Lamplighter is a character who lives on a planet where his day lasts only 1 minute, and there are 1440 sunsets per day. The planet&#x27;s size and features are not specified in the database result.<br>Source: explicit relationships written in the book (no inferred relationship was used).</td></tr><tr><td>2</td><td>Relationship<br><i>What is the relationship between the Little Prince and the Rose?</i></td><td class='small'>query failed: {neo4j_code: Neo.ClientError.Statement.SyntaxError} {message: Variable `rel` not defined (line 2, column 54 (o</td><td><pre class='tiny'>MATCH (x {name: &#x27;The Little Prince&#x27;})-[r]-(y {name: &#x27;The Rose&#x27;}) RETURN startNode(r).name AS from, type(r) AS relationship, endNode(r).name AS to</pre></td><td class='small'>The Little Prince has a relationship of &quot;TAMED&quot; with The Rose, and also a relationship of &quot;LOVES&quot; with The Rose, as indicated in the book. These relationships are explicitly stated in the text.<br>Source: explicit relationships written in the book (no inferred relationship was used).</td></tr><tr><td>3</td><td>Relationship (inferred)<br><i>Did the Little Prince meet the King?</i></td><td class='small'>query failed: {neo4j_code: Neo.ClientError.Statement.SyntaxError} {message: Type mismatch: expected Map, Node, Relationship,</td><td><pre class='tiny'>MATCH (p:Character {name: &#x27;The Little Prince&#x27;})-[m:MET]-&gt;(s:Character {name: &#x27;The King&#x27;})
+RETURN p.name AS who, s.name AS met, m.inferred AS inferred, m.rule AS rule</pre></td><td class='small'>Yes, the Little Prince met the King. This relationship was inferred based on the rule that if a character visits another and the latter lives on a planet, they are considered to have met.<br>Source: this answer was produced by the graph&#x27;s inference rule R1 (inferred = true).</td></tr><tr><td>4</td><td>Relationship (explicit)<br><i>Did the Little Prince meet the Fox?</i></td><td class='small'>query failed: {neo4j_code: Neo.ClientError.Statement.SyntaxError} {message: Type mismatch: expected Map, Node, Relationship,</td><td><pre class='tiny'>MATCH (p:Character {name: &#x27;The Little Prince&#x27;})-[m:MET]-&gt;(s:Character {name: &#x27;The Fox&#x27;})
+RETURN p.name AS who, s.name AS met, m.inferred AS inferred, m.rule AS rule</pre></td><td class='small'>The Little Prince met the Fox. The relationship is explicitly stated in the book, as indicated by the inferred value of false.<br>Source: explicit relationships written in the book (no inferred relationship was used).</td></tr><tr><td>5</td><td>Path-finding<br><i>How is Silvia Hamilton Reinhardt connected to the Little Prince?</i></td><td class='small'>empty result</td><td><pre class='tiny'>MATCH p = shortestPath((x {name: &#x27;Silvia Hamilton Reinhardt&#x27;})-[*..4]-(y {name: &#x27;The Little Prince&#x27;}))
+RETURN [r IN relationships(p) | startNode(r).name + &#x27; -[&#x27; + type(r) + &#x27;]-&gt; &#x27; + endNode(r).name] AS steps</pre></td><td class='small'>Silvia Hamilton Reinhardt is connected to The Little Prince through the relationship of being inspired by The Fox, which is also tamed by The Little Prince. This indicates a thematic connection through the character of The Fox in the story.<br>Source: explicit relationships written in the book (no inferred relationship was used).</td></tr><tr><td>6</td><td>Listing<br><i>Which planets did the Little Prince visit, in order?</i></td><td class='small'>OK</td><td><pre class='tiny'>MATCH (c:Character {name: &#x27;The Little Prince&#x27;})-[:VISITED]-&gt;(p:Planet)
+RETURN p.name AS planet, p.visit_order AS order ORDER BY p.visit_order</pre></td><td class='small'>The Little Prince visited the planets in the following order: Planet of the King, Planet of the Conceited Man, Planet of the Tippler, Planet of the Businessman, Planet of the Lamplighter, Planet of the Geographer, and Earth.<br>Source: explicit relationships written in the book (no inferred relationship was used).</td></tr><tr><td>7</td><td>Listing (inferred)<br><i>Which characters did the Little Prince meet, and which of these meetings were inferred?</i></td><td class='small'>query failed: {neo4j_code: Neo.ClientError.Statement.SyntaxError} {message: Variable `r` not defined (line 5, column 32 (off</td><td><pre class='tiny'>MATCH (p:Character {name: &#x27;The Little Prince&#x27;})-[m:MET]-&gt;(c:Character)
+RETURN p.name AS who, c.name AS met, m.inferred AS inferred, m.rule AS rule</pre></td><td class='small'>The Little Prince met the Lamplighter, the Tippler, the King, the Conceited Man, the Geographer, and the Businessman, all of which were inferred based on the rule provided. The meetings with the Merchant, the Railway Switchman, the Fox, the Desert Flower, the Snake, and the Narrator were not inferred and are explicitly mentioned in the book.<br>Source: partly explicit relationships from the book and partly the graph&#x27;s inference rule R1 (rows with inferred = true come from the rule).</td></tr><tr><td>8</td><td>Comparison<br><i>Who has more relationships in the graph, the Fox or the Snake?</i></td><td class='small'>query failed: {neo4j_code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input &#x27;FROM&#x27;: expected &#x27;FOREACH&#x27;, &#x27;,&#x27;, &#x27;</td><td><pre class='tiny'>MATCH (f:Character {name: &#x27;The Fox&#x27;}), (s:Character {name: &#x27;The Snake&#x27;})
+RETURN 
+  f.name AS fox, 
+  COUNT { (f)-[r]-() WHERE type(r) &lt;&gt; &#x27;INSTANCE_OF&#x27; } AS fox_relations, 
+  s.name AS snake, 
+  COUNT { (s)-[r]-() WHERE type(r) &lt;&gt; &#x27;INSTANCE_OF&#x27; } AS snake_relations</pre></td><td class='small'>The Fox has more relationships in the graph than the Snake. The Fox has 4 relationships, while the Snake has 3.<br>Source: explicit relationships written in the book (no inferred relationship was used).</td></tr></table>
+</body></html>

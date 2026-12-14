@@ -1,0 +1,247 @@
+"""GraphRAG (Text2Cypher) chatbot for the Little Prince Knowledge Graph.
+
+Flow:  user question -> LLM writes Cypher (Text2Cypher) -> Neo4j -> LLM writes a grounded answer
+
+The LLM backend is pluggable:
+    - "ollama":    a local model through Ollama (used for our tests: qwen3:8b)
+    - "anthropic": Claude through the Anthropic API (key from env / Colab secrets)
+    - "manual":    print the prompt, paste it into any chat interface, paste the answer back
+
+No API key is stored in this file.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import urllib.request
+from dataclasses import dataclass, field
+
+from neo4j import GraphDatabase, RoutingControl
+
+# --------------------------------------------------------------------------- Neo4j
+
+
+def connect():
+    return GraphDatabase.driver(
+        os.environ["NEO4J_URI"],
+        auth=(os.environ.get("NEO4J_USER", "neo4j"), os.environ["NEO4J_PASSWORD"]),
+    )
+
+
+def default_db() -> str:
+    return os.environ.get("NEO4J_DATABASE", "neo4j")  # Aura Free uses the instance id as database name
+
+
+def get_schema(driver, db: str | None = None) -> str:
+    """Describe the story graph (not the ontology nodes) for the Text2Cypher prompt."""
+    db = db or default_db()
+    labels, _, _ = driver.execute_query(
+        """MATCH (n) WHERE NOT n:Resource
+           UNWIND labels(n) AS label
+           WITH label, collect(DISTINCT keys(n)) AS ks
+           RETURN label, reduce(acc = [], k IN ks | acc + [x IN k WHERE NOT x IN acc]) AS props
+           ORDER BY label""", database_=db, routing_=RoutingControl.READ)
+    patterns, _, _ = driver.execute_query(
+        """MATCH (a)-[r]->(b) WHERE NOT a:Resource AND NOT b:Resource AND type(r) <> 'INSTANCE_OF'
+           WITH head([l IN labels(a) WHERE l <> 'Character' OR size(labels(a)) = 1]) AS from,
+                type(r) AS rel, collect(DISTINCT keys(r)) AS ks,
+                head([l IN labels(b) WHERE l <> 'Place' AND l <> 'Character' OR size(labels(b)) = 1]) AS to
+           RETURN DISTINCT from, rel, to,
+                  reduce(acc = [], k IN ks | acc + [x IN k WHERE NOT x IN acc]) AS props
+           ORDER BY rel, from, to""", database_=db, routing_=RoutingControl.READ)
+    names, _, _ = driver.execute_query(
+        "MATCH (n) WHERE NOT n:Resource RETURN n.name AS name ORDER BY name",
+        database_=db, routing_=RoutingControl.READ)
+
+    lines = ["Node labels and their properties:"]
+    for r in labels:
+        lines.append(f"  (:{r['label']}) properties: {', '.join(sorted(r['props']))}")
+    lines.append("Note: an Inhabitant node also has the label Character; a Planet node also has the label Place.")
+    lines.append("Relationship patterns (direction matters):")
+    for r in patterns:
+        extra = f"  relationship properties: {', '.join(sorted(r['props']))}" if r["props"] else ""
+        lines.append(f"  (:{r['from']})-[:{r['rel']}]->(:{r['to']}){extra}")
+    lines.append("Each story node is also linked to its ontology class: (n)-[:INSTANCE_OF]->(c:Class {label: 'Inhabitant'}).")
+    lines.append("MET relationships have the property inferred: false (written in the book) or true "
+                 "(created by the inference rule R1, with properties rule and via).")
+    lines.append("Exact node names: " + "; ".join(r["name"] for r in names))
+    return "\n".join(lines)
+
+
+WRITE_WORDS = re.compile(r"\b(CREATE|MERGE|DELETE|DETACH|SET|REMOVE|DROP|LOAD\s+CSV|CALL\s+db\.|CALL\s+apoc)\b", re.I)
+
+
+def run_cypher(driver, cypher: str, db: str | None = None) -> list[dict]:
+    db = db or default_db()
+    if WRITE_WORDS.search(cypher):
+        raise ValueError("Only read queries are allowed in the chatbot.")
+    records, _, _ = driver.execute_query(cypher, database_=db, routing_=RoutingControl.READ)
+    return [dict(r) for r in records]
+
+
+# --------------------------------------------------------------------------- LLM backends
+
+
+def llm_ollama(prompt: str, model: str = "qwen3:8b") -> str:
+    body = json.dumps({
+        "model": model, "stream": False, "think": False,
+        "options": {"temperature": 0},
+        "messages": [{"role": "user", "content": prompt}],
+    }).encode()
+    req = urllib.request.Request(os.environ.get("OLLAMA_URL", "http://localhost:11434") + "/api/chat",
+                                 data=body, headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=300) as resp:
+        return json.loads(resp.read())["message"]["content"]
+
+
+def llm_anthropic(prompt: str, model: str = "claude-sonnet-5-5") -> str:
+    import anthropic  # pip install anthropic; key in ANTHROPIC_API_KEY
+    msg = anthropic.Anthropic().messages.create(
+        model=model, max_tokens=800, messages=[{"role": "user", "content": prompt}])
+    return msg.content[0].text
+
+
+def llm_manual(prompt: str) -> str:
+    print("=" * 70 + "\nCopy this prompt into ChatGPT / Claude / Gemini:\n" + "=" * 70)
+    print(prompt)
+    print("=" * 70 + "\nPaste the answer, then an empty line:")
+    lines = []
+    while (line := input()) != "":
+        lines.append(line)
+    return "\n".join(lines)
+
+
+BACKENDS = {"ollama": llm_ollama, "anthropic": llm_anthropic, "manual": llm_manual}
+
+# --------------------------------------------------------------------------- prompts
+
+TEXT2CYPHER = """You translate questions about the book "The Little Prince" into one Neo4j Cypher query.
+
+Graph schema:
+{schema}
+
+Rules:
+- Use only the labels, relationship types, directions and properties listed above.
+- Match nodes by their exact name, e.g. (p:Character {{name: 'The Little Prince'}}).
+- Read-only query: no CREATE, MERGE, SET or DELETE.
+- Return readable values (names, properties), not whole nodes.
+- When the answer uses a MET relationship, also return its `inferred` property (and `rule` if inferred).
+- Do not use the ontology nodes (:Resource, :Class) unless the question is about classes.
+- Output only the Cypher query, without explanation or markdown fences.
+{extra_rules}{error_hint}
+Question: {question}
+Cypher:"""
+
+# Prompt v2: rules and two examples added after the first test round (see report, error analysis).
+EXTRA_RULES_V2 = """- To read a relationship's properties, give the relationship a variable: -[m:MET]-> ... RETURN m.inferred.
+  Never write (a)-[:MET]->(b).inferred and never use a relationship variable you did not define.
+- Use Neo4j 5 syntax: COUNT { (n)--() } to count relationships, not size((n)--()).
+  When counting a character's relationships, leave out the ontology link: COUNT { (n)-[r]-() WHERE type(r) <> 'INSTANCE_OF' }.
+- For "how is X connected to Y" questions use
+  MATCH p = shortestPath((x {name: 'X'})-[*..4]-(y {name: 'Y'}))
+  RETURN [r IN relationships(p) | startNode(r).name + ' -[' + type(r) + ']-> ' + endNode(r).name] AS steps
+  (each step keeps the real direction of the relationship)
+- For "what is the relationship between X and Y" match any relationship in both directions:
+  MATCH (x {name: 'X'})-[r]-(y {name: 'Y'}) RETURN startNode(r).name AS from, type(r) AS relationship, endNode(r).name AS to
+
+Example question: Did the Little Prince meet the Snake?
+Example Cypher:
+MATCH (p:Character {name: 'The Little Prince'})-[m:MET]->(s:Character {name: 'The Snake'})
+RETURN p.name AS who, s.name AS met, m.inferred AS inferred, m.rule AS rule
+
+Example question: Who lives on Earth?
+Example Cypher:
+MATCH (c:Character)-[:LIVES_ON]->(:Planet {name: 'Earth'}) RETURN c.name AS character ORDER BY character
+"""
+
+ANSWER = """You answer questions about the book "The Little Prince" using ONLY the database result below.
+
+Question: {question}
+Cypher query that was run: {cypher}
+Database result (JSON): {result}
+Provenance computed from the result: {provenance}
+
+Rules:
+- Use only facts in the result. If the result is empty, say that the graph does not contain the answer.
+- A row means the relationship EXISTS. inferred = false means it is written in the book;
+  inferred = true means the inference rule created it. inferred = false never means "did not happen".
+- Answer in 1-4 sentences. Do not add a "Source" line: it is added automatically.
+Answer:"""
+
+SOURCE_LINE = {
+    "explicit": "Source: explicit relationships written in the book (no inferred relationship was used).",
+    "inferred": "Source: this answer was produced by the graph's inference rule R1 (inferred = true).",
+    "mixed": "Source: partly explicit relationships from the book and partly the graph's inference rule R1 "
+             "(rows with inferred = true come from the rule).",
+    "none": "Source: the graph returned no rows for this question.",
+}
+
+
+def provenance(rows: list[dict]) -> str:
+    """explicit / inferred / mixed, read from the `inferred` values in the result (not left to the LLM)."""
+    if not rows:
+        return "none"
+    flags = [v for r in rows for k, v in r.items() if "inferred" in k.lower() and isinstance(v, bool)]
+    if any(flags) and not all(flags):
+        return "mixed"
+    if flags and all(flags):
+        return "inferred"
+    return "explicit"
+
+
+def clean_cypher(text: str) -> str:
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.S)
+    m = re.search(r"```(?:cypher)?\s*(.*?)```", text, flags=re.S | re.I)
+    if m:
+        text = m.group(1)
+    return text.strip().rstrip(";")
+
+
+# --------------------------------------------------------------------------- chatbot
+
+
+@dataclass
+class Turn:
+    question: str
+    attempts: list = field(default_factory=list)  # [(cypher, error or None)]
+    cypher: str = ""
+    result: list = field(default_factory=list)
+    answer: str = ""
+
+
+class GraphRAGChatbot:
+    def __init__(self, driver, backend: str = "ollama", db: str | None = None, max_retries: int = 1,
+                 prompt_version: int = 2):
+        self.driver, self.db, self.max_retries = driver, db or default_db(), max_retries
+        self.llm = BACKENDS[backend]
+        self.schema = get_schema(driver, db)
+        self.extra_rules = EXTRA_RULES_V2 if prompt_version >= 2 else ""
+
+    def ask(self, question: str) -> Turn:
+        turn, hint = Turn(question), ""
+        for _ in range(self.max_retries + 1):
+            cypher = clean_cypher(self.llm(TEXT2CYPHER.format(schema=self.schema, question=question,
+                                                              extra_rules=self.extra_rules,
+                                                              error_hint=hint)))
+            try:
+                rows = run_cypher(self.driver, cypher, self.db)
+            except Exception as e:  # syntax error, unknown label, write attempt ...
+                err = str(e).split("\n")[0][:300]
+                turn.attempts.append((cypher, err))
+                hint = (f"\nYour previous query\n{cypher}\nfailed with this error: {err}\n"
+                        "Write a corrected query.\n")
+                continue
+            turn.attempts.append((cypher, None))
+            turn.cypher, turn.result = cypher, rows
+            break
+        else:
+            turn.answer = "I could not build a working Cypher query for this question."
+            return turn
+        prov = provenance(turn.result)
+        answer = self.llm(ANSWER.format(question=question, cypher=turn.cypher, provenance=prov,
+                                        result=json.dumps(turn.result, default=str))).strip()
+        answer = re.sub(r"<think>.*?</think>", "", answer, flags=re.S).strip()
+        answer = re.sub(r"\n*Source:.*$", "", answer, flags=re.S | re.I).strip()
+        turn.answer = f"{answer}\n{SOURCE_LINE[prov]}"
+        return turn

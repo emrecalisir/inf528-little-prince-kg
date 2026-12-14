@@ -1,0 +1,259 @@
+[
+  {
+    "type": "Entity information",
+    "question": "Who is the Lamplighter and what is special about his planet?",
+    "attempts": [
+      {
+        "cypher": "MATCH (c:Character {name: 'The Lamplighter'})-[:LIVES_ON]->(p:Planet {name: 'Planet of the Lamplighter'})\nRETURN c.name AS name, p.size AS size, p.sunsets_per_day AS sunsets_per_day, p.features AS features",
+        "error": null
+      }
+    ],
+    "cypher": "MATCH (c:Character {name: 'The Lamplighter'})-[:LIVES_ON]->(p:Planet {name: 'Planet of the Lamplighter'})\nRETURN c.name AS name, p.size AS size, p.sunsets_per_day AS sunsets_per_day, p.features AS features",
+    "result": [
+      {
+        "name": "The Lamplighter",
+        "size": null,
+        "sunsets_per_day": 1440,
+        "features": null
+      }
+    ],
+    "answer": "The Lamplighter is a character who lives on a planet where there are 1440 sunsets per day. The planet's size and features are not specified in the database result.\nSource: explicit relationships written in the book (no inferred relationship was used)."
+  },
+  {
+    "type": "Relationship",
+    "question": "What is the relationship between the Little Prince and the Rose?",
+    "attempts": [
+      {
+        "cypher": "MATCH (x {name: 'The Little Prince'})-[r]-(y {name: 'The Rose'}) RETURN startNode(r).name AS from, type(r) AS relationship, endNode(r).name AS to",
+        "error": null
+      }
+    ],
+    "cypher": "MATCH (x {name: 'The Little Prince'})-[r]-(y {name: 'The Rose'}) RETURN startNode(r).name AS from, type(r) AS relationship, endNode(r).name AS to",
+    "result": [
+      {
+        "from": "The Little Prince",
+        "relationship": "TAMED",
+        "to": "The Rose"
+      },
+      {
+        "from": "The Little Prince",
+        "relationship": "LOVES",
+        "to": "The Rose"
+      }
+    ],
+    "answer": "The Little Prince has a relationship of \"TAMED\" with The Rose, and also a relationship of \"LOVES\" with The Rose, as indicated in the book. These relationships are explicitly stated in the text.\nSource: explicit relationships written in the book (no inferred relationship was used)."
+  },
+  {
+    "type": "Relationship (inferred)",
+    "question": "Did the Little Prince meet the King?",
+    "attempts": [
+      {
+        "cypher": "MATCH (p:Character {name: 'The Little Prince'})-[m:MET]->(k:Character {name: 'The King'})\nRETURN p.name AS who, k.name AS met, m.inferred AS inferred, m.rule AS rule",
+        "error": null
+      }
+    ],
+    "cypher": "MATCH (p:Character {name: 'The Little Prince'})-[m:MET]->(k:Character {name: 'The King'})\nRETURN p.name AS who, k.name AS met, m.inferred AS inferred, m.rule AS rule",
+    "result": [
+      {
+        "who": "The Little Prince",
+        "met": "The King",
+        "inferred": true,
+        "rule": "R1: VISITED(c,p) AND LIVES_ON(i,p) AND Inhabitant(i) => MET(c,i)"
+      }
+    ],
+    "answer": "Yes, the Little Prince met the King. This relationship was inferred based on the rule that if a character visits another and the latter lives on a planet, they are considered to have met.\nSource: this answer was produced by the graph's inference rule R1 (inferred = true)."
+  },
+  {
+    "type": "Relationship (explicit)",
+    "question": "Did the Little Prince meet the Fox?",
+    "attempts": [
+      {
+        "cypher": "MATCH (p:Character {name: 'The Little Prince'})-[m:MET]->(s:Character {name: 'The Fox'})\nRETURN p.name AS who, s.name AS met, m.inferred AS inferred, m.rule AS rule",
+        "error": null
+      }
+    ],
+    "cypher": "MATCH (p:Character {name: 'The Little Prince'})-[m:MET]->(s:Character {name: 'The Fox'})\nRETURN p.name AS who, s.name AS met, m.inferred AS inferred, m.rule AS rule",
+    "result": [
+      {
+        "who": "The Little Prince",
+        "met": "The Fox",
+        "inferred": false,
+        "rule": null
+      }
+    ],
+    "answer": "The Little Prince met the Fox. The relationship is explicitly stated in the book, as indicated by the inferred value of false.\nSource: explicit relationships written in the book (no inferred relationship was used)."
+  },
+  {
+    "type": "Path-finding",
+    "question": "How is Silvia Hamilton Reinhardt connected to the Little Prince?",
+    "attempts": [
+      {
+        "cypher": "MATCH p = shortestPath((x {name: 'Silvia Hamilton Reinhardt'})-[*..4]-(y {name: 'The Little Prince'}))\nRETURN [n IN nodes(p) | n.name] AS path, [r IN relationships(p) | type(r)] AS relationships",
+        "error": null
+      }
+    ],
+    "cypher": "MATCH p = shortestPath((x {name: 'Silvia Hamilton Reinhardt'})-[*..4]-(y {name: 'The Little Prince'}))\nRETURN [n IN nodes(p) | n.name] AS path, [r IN relationships(p) | type(r)] AS relationships",
+    "result": [
+      {
+        "path": [
+          "Silvia Hamilton Reinhardt",
+          "The Fox",
+          "The Little Prince"
+        ],
+        "relationships": [
+          "INSPIRED",
+          "TAMED"
+        ]
+      }
+    ],
+    "answer": "Silvia Hamilton Reinhardt is connected to The Little Prince through The Fox. The Fox is inspired by Silvia Hamilton Reinhardt, and The Little Prince is tamed by The Fox.\nSource: explicit relationships written in the book (no inferred relationship was used)."
+  },
+  {
+    "type": "Listing",
+    "question": "Which planets did the Little Prince visit, in order?",
+    "attempts": [
+      {
+        "cypher": "MATCH (c:Character {name: 'The Little Prince'})-[:VISITED]->(p:Planet)\nRETURN p.name AS planet, p.visit_order AS order ORDER BY p.visit_order",
+        "error": null
+      }
+    ],
+    "cypher": "MATCH (c:Character {name: 'The Little Prince'})-[:VISITED]->(p:Planet)\nRETURN p.name AS planet, p.visit_order AS order ORDER BY p.visit_order",
+    "result": [
+      {
+        "planet": "Planet of the King",
+        "order": 1
+      },
+      {
+        "planet": "Planet of the Conceited Man",
+        "order": 2
+      },
+      {
+        "planet": "Planet of the Tippler",
+        "order": 3
+      },
+      {
+        "planet": "Planet of the Businessman",
+        "order": 4
+      },
+      {
+        "planet": "Planet of the Lamplighter",
+        "order": 5
+      },
+      {
+        "planet": "Planet of the Geographer",
+        "order": 6
+      },
+      {
+        "planet": "Earth",
+        "order": 7
+      }
+    ],
+    "answer": "The Little Prince visited the planets in the following order: Planet of the King, Planet of the Conceited Man, Planet of the Tippler, Planet of the Businessman, Planet of the Lamplighter, Planet of the Geographer, and Earth.\nSource: explicit relationships written in the book (no inferred relationship was used)."
+  },
+  {
+    "type": "Listing (inferred)",
+    "question": "Which characters did the Little Prince meet, and which of these meetings were inferred?",
+    "attempts": [
+      {
+        "cypher": "MATCH (p:Character {name: 'The Little Prince'})-[m:MET]->(c:Character)\nRETURN p.name AS who, c.name AS met, m.inferred AS inferred, m.rule AS rule",
+        "error": null
+      }
+    ],
+    "cypher": "MATCH (p:Character {name: 'The Little Prince'})-[m:MET]->(c:Character)\nRETURN p.name AS who, c.name AS met, m.inferred AS inferred, m.rule AS rule",
+    "result": [
+      {
+        "who": "The Little Prince",
+        "met": "The Lamplighter",
+        "inferred": true,
+        "rule": "R1: VISITED(c,p) AND LIVES_ON(i,p) AND Inhabitant(i) => MET(c,i)"
+      },
+      {
+        "who": "The Little Prince",
+        "met": "The Tippler",
+        "inferred": true,
+        "rule": "R1: VISITED(c,p) AND LIVES_ON(i,p) AND Inhabitant(i) => MET(c,i)"
+      },
+      {
+        "who": "The Little Prince",
+        "met": "The King",
+        "inferred": true,
+        "rule": "R1: VISITED(c,p) AND LIVES_ON(i,p) AND Inhabitant(i) => MET(c,i)"
+      },
+      {
+        "who": "The Little Prince",
+        "met": "The Conceited Man",
+        "inferred": true,
+        "rule": "R1: VISITED(c,p) AND LIVES_ON(i,p) AND Inhabitant(i) => MET(c,i)"
+      },
+      {
+        "who": "The Little Prince",
+        "met": "The Geographer",
+        "inferred": true,
+        "rule": "R1: VISITED(c,p) AND LIVES_ON(i,p) AND Inhabitant(i) => MET(c,i)"
+      },
+      {
+        "who": "The Little Prince",
+        "met": "The Businessman",
+        "inferred": true,
+        "rule": "R1: VISITED(c,p) AND LIVES_ON(i,p) AND Inhabitant(i) => MET(c,i)"
+      },
+      {
+        "who": "The Little Prince",
+        "met": "The Merchant",
+        "inferred": false,
+        "rule": null
+      },
+      {
+        "who": "The Little Prince",
+        "met": "The Railway Switchman",
+        "inferred": false,
+        "rule": null
+      },
+      {
+        "who": "The Little Prince",
+        "met": "The Fox",
+        "inferred": false,
+        "rule": null
+      },
+      {
+        "who": "The Little Prince",
+        "met": "The Desert Flower",
+        "inferred": false,
+        "rule": null
+      },
+      {
+        "who": "The Little Prince",
+        "met": "The Snake",
+        "inferred": false,
+        "rule": null
+      },
+      {
+        "who": "The Little Prince",
+        "met": "The Narrator",
+        "inferred": false,
+        "rule": null
+      }
+    ],
+    "answer": "The Little Prince met the Lamplighter, the Tippler, the King, the Conceited Man, the Geographer, and the Businessman, all of which were inferred based on the rule provided. The meetings with the Merchant, the Railway Switchman, the Fox, the Desert Flower, the Snake, and the Narrator were not inferred and are explicitly mentioned in the book.\nSource: partly explicit relationships from the book and partly the graph's inference rule R1 (rows with inferred = true come from the rule)."
+  },
+  {
+    "type": "Comparison",
+    "question": "Who has more relationships in the graph, the Fox or the Snake?",
+    "attempts": [
+      {
+        "cypher": "MATCH (f:Character {name: 'The Fox'}), (s:Character {name: 'The Snake'})\nRETURN f.name AS fox, COUNT { (f)-[r]-() WHERE type(r) <> 'INSTANCE_OF' } AS fox_relations, s.name AS snake, COUNT { (s)-[r]-() WHERE type(r) <> 'INSTANCE_OF' } AS snake_relations",
+        "error": null
+      }
+    ],
+    "cypher": "MATCH (f:Character {name: 'The Fox'}), (s:Character {name: 'The Snake'})\nRETURN f.name AS fox, COUNT { (f)-[r]-() WHERE type(r) <> 'INSTANCE_OF' } AS fox_relations, s.name AS snake, COUNT { (s)-[r]-() WHERE type(r) <> 'INSTANCE_OF' } AS snake_relations",
+    "result": [
+      {
+        "fox": "The Fox",
+        "fox_relations": 4,
+        "snake": "The Snake",
+        "snake_relations": 3
+      }
+    ],
+    "answer": "The Fox has more relationships in the graph than the Snake. The Fox has 4 relationships, while the Snake has 3.\nSource: explicit relationships written in the book (no inferred relationship was used)."
+  }
+]

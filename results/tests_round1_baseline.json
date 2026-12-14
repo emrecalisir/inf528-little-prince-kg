@@ -1,0 +1,169 @@
+[
+  {
+    "type": "Entity information",
+    "question": "Who is the Lamplighter and what is special about his planet?",
+    "attempts": [
+      {
+        "cypher": "MATCH (c:Character {name: 'The Lamplighter'})\nRETURN c.name, \n       (p:Planet {name: 'Planet of the Lamplighter'}) \n       RETURN p.name AS planet_name, \n              p.size AS planet_size, \n              p.day_length AS day_length, \n              p.sunsets_per_day AS sunsets_per_day, \n              p.features AS features, \n              p.visit_order AS visit_order\nWHERE (c)-[:LIVES_ON]->(p)",
+        "error": "{neo4j_code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input 'RETURN': expected '-' (line 4, column 8 (offset: 124))"
+      },
+      {
+        "cypher": "MATCH (c:Character {name: 'The Lamplighter'})\nMATCH (p:Planet {name: 'Planet of the Lamplighter'})\nRETURN c.name AS character_name, \n       p.name AS planet_name, \n       p.size AS planet_size, \n       p.day_length AS day_length, \n       p.sunsets_per, \n       p.features AS features, \n       p.visit_order AS visit_order",
+        "error": null
+      }
+    ],
+    "cypher": "MATCH (c:Character {name: 'The Lamplighter'})\nMATCH (p:Planet {name: 'Planet of the Lamplighter'})\nRETURN c.name AS character_name, \n       p.name AS planet_name, \n       p.size AS planet_size, \n       p.day_length AS day_length, \n       p.sunsets_per, \n       p.features AS features, \n       p.visit_order AS visit_order",
+    "result": [
+      {
+        "character_name": "The Lamplighter",
+        "planet_name": "Planet of the Lamplighter",
+        "planet_size": null,
+        "day_length": "1 minute",
+        "p.sunsets_per": null,
+        "features": null,
+        "visit_order": 5
+      }
+    ],
+    "answer": "The Lamplighter is a character from \"The Little Prince\" who resides on the Planet of the Lamplighter. His planet has a very short day length of 1 minute.  \nSource: The answer comes from an explicit relationship written in the book (inferred = false)."
+  },
+  {
+    "type": "Relationship",
+    "question": "What is the relationship between the Little Prince and the Rose?",
+    "attempts": [
+      {
+        "cypher": "MATCH (c:Character {name: 'The Little Prince'})-[:LOVES]->(r:Character {name: 'The Rose'})\nRETURN c.name AS little_prince, r.name AS rose, type(c)-[rel:LOVES]->(r) AS relationship",
+        "error": "{neo4j_code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input '>': expected an expression (line 2, column 69 (offset: 159))"
+      },
+      {
+        "cypher": "MATCH (c:Character {name: 'The Little Prince'})-[:LOVES]->(r:Character {name: 'The Rose'})\nRETURN c.name AS little_prince, r.name AS rose, type(rel) AS relationship_type, rel.inferred AS inferred_property",
+        "error": "{neo4j_code: Neo.ClientError.Statement.SyntaxError} {message: Variable `rel` not defined (line 2, column 54 (offset: 144))"
+      }
+    ],
+    "cypher": "",
+    "result": [],
+    "answer": "I could not build a working Cypher query for this question."
+  },
+  {
+    "type": "Relationship (inferred)",
+    "question": "Did the Little Prince meet the King?",
+    "attempts": [
+      {
+        "cypher": "MATCH (c:Character {name: 'The Little Prince'})-[:MET]->(k:Character {name: 'The King'})\nRETURN c.name AS little_prince, k.name AS king, CASE WHEN EXISTS((c)-[:MET]->(k)) THEN true ELSE false END AS met, (c)-[:MET]->(k).inferred AS inferred",
+        "error": "{neo4j_code: Neo.ClientError.Statement.SyntaxError} {message: Type mismatch: expected Map, Node, Relationship, Point, Duration, Date, Time, LocalTime, LocalDateTime or DateTime but was List<Path> (line 2, column 116 (offset: 204))"
+      },
+      {
+        "cypher": "MATCH (c:Character {name: 'The Little Prince'})-[:MET]->(k:Character {name: 'The King'})\nRETURN c.name AS little_prince, k.name AS king, (c)-[:MET]->(k).inferred AS inferred",
+        "error": "{neo4j_code: Neo.ClientError.Statement.SyntaxError} {message: Type mismatch: expected Map, Node, Relationship, Point, Duration, Date, Time, LocalTime, LocalDateTime or DateTime but was List<Path> (line 2, column 49 (offset: 137))"
+      }
+    ],
+    "cypher": "",
+    "result": [],
+    "answer": "I could not build a working Cypher query for this question."
+  },
+  {
+    "type": "Relationship (explicit)",
+    "question": "Did the Little Prince meet the Fox?",
+    "attempts": [
+      {
+        "cypher": "MATCH (c:Character {name: 'The Little Prince'})-[:MET]->(f:Character {name: 'The Fox'})\nRETURN c.name AS little_prince, f.name AS fox, MET.inferred AS inferred",
+        "error": "{neo4j_code: Neo.ClientError.Statement.SyntaxError} {message: Variable `MET` not defined (line 2, column 48 (offset: 135))"
+      },
+      {
+        "cypher": "MATCH (c:Character {name: 'The Little Prince'})-[:MET]->(f:Character {name: 'The Fox'})\nRETURN c.name AS little_prince, f.name AS fox, CASE WHEN EXISTS((c)-[:MET]->(f)) THEN 'Yes' ELSE 'No' END AS met, (c)-[:MET]->(f).inferred AS inferred",
+        "error": "{neo4j_code: Neo.ClientError.Statement.SyntaxError} {message: Type mismatch: expected Map, Node, Relationship, Point, Duration, Date, Time, LocalTime, LocalDateTime or DateTime but was List<Path> (line 2, column 115 (offset: 202))"
+      }
+    ],
+    "cypher": "",
+    "result": [],
+    "answer": "I could not build a working Cypher query for this question."
+  },
+  {
+    "type": "Path-finding",
+    "question": "How is Silvia Hamilton Reinhardt connected to the Little Prince?",
+    "attempts": [
+      {
+        "cypher": "MATCH (s:RealPerson {name: 'Silvia Hamilton Reinhardt'}), (t:Character {name: 'The Little Prince'})\nWHERE (s)-[:MARRIED_TO]->(t)\nRETURN s.name AS Silvia, t.name AS TheLittlePrince, true AS married",
+        "error": null
+      }
+    ],
+    "cypher": "MATCH (s:RealPerson {name: 'Silvia Hamilton Reinhardt'}), (t:Character {name: 'The Little Prince'})\nWHERE (s)-[:MARRIED_TO]->(t)\nRETURN s.name AS Silvia, t.name AS TheLittlePrince, true AS married",
+    "result": [],
+    "answer": "The graph does not contain the answer. There is no information in the database result that connects Silvia Hamilton Reinhardt to The Little Prince.  \nSource: The answer is not derived from an explicit relationship written in the book or inferred from the graph's data."
+  },
+  {
+    "type": "Listing",
+    "question": "Which planets did the Little Prince visit, in order?",
+    "attempts": [
+      {
+        "cypher": "MATCH (n:Character {name: 'The Little Prince'})-[:VISITED]->(p:Planet)\nRETURN p.name, p.visit_order ORDER BY p.visit_order",
+        "error": null
+      }
+    ],
+    "cypher": "MATCH (n:Character {name: 'The Little Prince'})-[:VISITED]->(p:Planet)\nRETURN p.name, p.visit_order ORDER BY p.visit_order",
+    "result": [
+      {
+        "p.name": "Planet of the King",
+        "p.visit_order": 1
+      },
+      {
+        "p.name": "Planet of the Conceited Man",
+        "p.visit_order": 2
+      },
+      {
+        "p.name": "Planet of the Tippler",
+        "p.visit_order": 3
+      },
+      {
+        "p.name": "Planet of the Businessman",
+        "p.visit_order": 4
+      },
+      {
+        "p.name": "Planet of the Lamplighter",
+        "p.visit_order": 5
+      },
+      {
+        "p.name": "Planet of the Geographer",
+        "p.visit_order": 6
+      },
+      {
+        "p.name": "Earth",
+        "p.visit_order": 7
+      }
+    ],
+    "answer": "The Little Prince visited the planets in the following order: Planet of the King, Planet of the Conceited Man, Planet of the Tippler, Planet of the Businessman, Planet of the Lamplighter, Planet of the Geographer, and Earth.  \n\nSource: The answer comes from an explicit relationship written in the book (inferred = false)."
+  },
+  {
+    "type": "Listing (inferred)",
+    "question": "Which characters did the Little Prince meet, and which of these meetings were inferred?",
+    "attempts": [
+      {
+        "cypher": "MATCH (c:Character {name: 'The Little Prince'})-[:MET]->(m:Character)\nRETURN m.name AS metCharacter, false AS inferred\nUNION ALL\nMATCH (c:Character {name: 'The Little Prince'})-[:MET]->(m:Inhabitant)\nRETURN m.name AS metCharacter, properties(r).inferred AS inferred\nORDER BY metCharacter",
+        "error": "{neo4j_code: Neo.ClientError.Statement.SyntaxError} {message: Variable `r` not defined (line 5, column 43 (offset: 242))"
+      },
+      {
+        "cypher": "MATCH (c:Character {name: 'The Little Prince'})-[:MET]->(m:Character)\nRETURN m.name AS metCharacter, false AS inferred\nUNION ALL\nMATCH (c:Character {name: 'The Little Prince'})-[:MET]->(m:Inhabitant)\nRETURN m.name AS metCharacter, r.inferred AS inferred\nORDER BY metCharacter",
+        "error": "{neo4j_code: Neo.ClientError.Statement.SyntaxError} {message: Variable `r` not defined (line 5, column 32 (offset: 231))"
+      }
+    ],
+    "cypher": "",
+    "result": [],
+    "answer": "I could not build a working Cypher query for this question."
+  },
+  {
+    "type": "Comparison",
+    "question": "Who has more relationships in the graph, the Fox or the Snake?",
+    "attempts": [
+      {
+        "cypher": "MATCH (f:Character {name: 'The Fox'}), (s:Character {name: 'The Snake'})\nRETURN f.name AS fox, size((f)-[]->()) AS fox_relations, s.name AS snake, size((s)-[]->()) AS snake_relations",
+        "error": "{neo4j_code: Neo.ClientError.Statement.SyntaxError} {message: A pattern expression should only be used in order to test the existence of a pattern. It can no longer be used inside the function size(), an alternative is to replace size() with COUNT {}. (line 2, column 28 (offset: 100))"
+      },
+      {
+        "cypher": "MATCH (f:Character {name: 'The Fox'}), (s:Character {name: 'The Snake'})\nRETURN f.name AS fox, COUNT(*) AS fox_relations, s.name AS snake, COUNT(*) AS snake_relations FROM (MATCH (f)-[r]->()) UNION MATCH (s)-[r]->()",
+        "error": "{neo4j_code: Neo.ClientError.Statement.SyntaxError} {message: Invalid input 'FROM': expected 'FOREACH', ',', 'ORDER BY', 'CALL', 'CREATE', 'LOAD CSV', 'DELETE', 'DETACH', 'FINISH', 'INSERT', 'LIMIT', 'MATCH', 'MERGE', 'NODETACH', 'OFFSET', 'OPTIONAL', 'REMOVE', 'RETURN', 'SET', 'SKIP', 'UNION', 'UNW"
+      }
+    ],
+    "cypher": "",
+    "result": [],
+    "answer": "I could not build a working Cypher query for this question."
+  }
+]

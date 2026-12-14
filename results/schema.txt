@@ -1,0 +1,28 @@
+Node labels and their properties:
+  (:Character) properties: description, name, role
+  (:Inhabitant) properties: description, name, role
+  (:Place) properties: day_length, description, features, name, size, sunsets_per_day, type, visit_order
+  (:Planet) properties: day_length, features, name, size, sunsets_per_day, visit_order
+  (:RealPerson) properties: city, name, nationality, occupation
+Note: an Inhabitant node also has the label Character; a Planet node also has the label Place.
+Relationship patterns (direction matters):
+  (:Character)-[:BIT]->(:Character)
+  (:Character)-[:CRASHED_IN]->(:Place)
+  (:Character)-[:DISCOVERED]->(:Planet)
+  (:Character)-[:FOUND]->(:Place)
+  (:RealPerson)-[:INSPIRED]->(:Character)
+  (:Character)-[:LIVES_ON]->(:Planet)
+  (:Inhabitant)-[:LIVES_ON]->(:Planet)
+  (:Place)-[:LOCATED_ON]->(:Place)
+  (:Place)-[:LOCATED_ON]->(:Planet)
+  (:Character)-[:LOVES]->(:Character)
+  (:RealPerson)-[:MARRIED_TO]->(:RealPerson)
+  (:Character)-[:MET]->(:Character)  relationship properties: inferred
+  (:Character)-[:MET]->(:Inhabitant)  relationship properties: inferred, rule, via
+  (:Inhabitant)-[:RECOMMENDED]->(:Planet)
+  (:Character)-[:TAMED]->(:Character)
+  (:Character)-[:VISITED]->(:Place)
+  (:Character)-[:VISITED]->(:Planet)  relationship properties: order
+Each story node is also linked to its ontology class: (n)-[:INSTANCE_OF]->(c:Class {label: 'Inhabitant'}).
+MET relationships have the property inferred: false (written in the book) or true (created by the inference rule R1, with properties rule and via).
+Exact node names: Antoine de Saint-Exupery; Asteroid B-612; Consuelo de Saint-Exupery; Earth; Planet of the Businessman; Planet of the Conceited Man; Planet of the Geographer; Planet of the King; Planet of the Lamplighter; Planet of the Tippler; Rose Garden; Sahara Desert; Silvia Hamilton Reinhardt; The Businessman; The Conceited Man; The Desert Flower; The Fox; The Geographer; The King; The Lamplighter; The Little Prince; The Merchant; The Narrator; The Railway Switchman; The Rose; The Snake; The Tippler; The Turkish Astronomer; The Well
