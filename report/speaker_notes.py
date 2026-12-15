@@ -52,6 +52,14 @@ NOTES = [
      "flat list = düz liste (her satır bir gerçek) · statement = komut · relationship type = ilişki türü / okun adı · "
      "edge = kenar, yani ilişki · direct question = graph'ta doğrudan yazılı cevabı olan soru"),
 
+    # 3b LPG full screen
+    ("The same graph, full screen, so you can read it. In the middle is the Little Prince. On the right are the six small "
+     "planets he visited, each with the one adult who lives there; on the left are Earth and the characters he meets "
+     "there; the purple nodes are the real people behind the book.\n\n"
+     "Notice what is missing: there is no arrow from the prince to the King, the Conceited Man or any of the six "
+     "adults. The prince visited their planets, but the book never says he met them.",
+     "full screen = tam ekran · node = düğüm · arrow = ok (ilişki) · purple = mor (gerçek kişiler)"),
+
     # 4 ontology
     ("Task 2 starts with the ontology. It has two parts.\n\n"
      "First, classes, which are the kinds of things: Character, Place and RealPerson, the real people behind the "
@@ -87,6 +95,14 @@ NOTES = [
      "has an answer. The prince's meetings went from 6, all written in the book, to 12: 6 written plus 6 inferred.",
      "inference rule = çıkarım kuralı · imply (⇒) = 'ise o halde' · assumption = varsayım (kuralın doğru olduğu "
      "koşul) · inferred: true = 'bu ilişkiyi kural üretti' işareti · explicit = kitapta açıkça yazan"),
+
+    # 5b KG full screen
+    ("Here is the knowledge graph after the rule, in the same layout, so you can compare it with the graph from "
+     "before. The red dashed arrows are the six new MET relationships created by rule R1: the prince met the King, the "
+     "Conceited Man, the Tippler, the Businessman, the Lamplighter and the Geographer. Each red arrow passes between "
+     "two planets and ends at an inhabitant. Everything else is unchanged; the rule only adds facts, it never edits "
+     "the written ones.",
+     "layout = yerleşim · red dashed = kırmızı kesikli · rule R1 = çıkarım kuralı · unchanged = değişmedi"),
 
     # 6 chatbot design
     ("Task 3 is the chatbot. It follows the GraphRAG pattern from the lecture. RAG means Retrieval-Augmented "

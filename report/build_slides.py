@@ -94,6 +94,13 @@ def slide(title, notes):
 tests = {t["type"]: t for t in json.loads((ROOT / "results/tests_round4_final.json").read_text())}
 base = json.loads((ROOT / "results/tests_round1_baseline.json").read_text())
 
+
+def full_screen(image):
+    """A slide that is only the graph, edge to edge (16:9 image on a 16:9 slide)."""
+    sl = prs.slides.add_slide(BLANK)
+    sl.shapes.add_picture(str(ROOT / "figures" / image), 0, 0, width=prs.slide_width, height=prs.slide_height)
+    return sl
+
 # 1 title
 s = prs.slides.add_slide(BLANK)
 night_sky(s)
@@ -144,6 +151,8 @@ box(s, 9.0, 1.6, 3.9, 5.6, [
     "No MET edge: the meeting is never written; it follows only from VISITED + LIVES_ON + \"the King is the only inhabitant\""],
     size=16)
 
+full_screen("lpg_before.png")
+
 # 4 ontology
 s = slide("Task 2: RDFS ontology and the domain/range check",
           "The ontology is written with rdflib in Turtle: five classes, two subclass relations, and all 13 "
@@ -179,6 +188,8 @@ box(s, 0.5, 4.3, 4.6, 3.0, [
     "VISITED(c,p) ∧ LIVES_ON(i,p) ∧ Inhabitant(i) ⇒ MET(c,i)",
     "+6 MET edges (red), inferred: true",
     "Prince's MET: 6 explicit → 6 explicit + 6 inferred"], size=16)
+
+full_screen("kg_after.png")
 
 # 6 chatbot design
 s = slide("Task 3: GraphRAG chatbot",
