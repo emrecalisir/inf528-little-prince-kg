@@ -253,6 +253,37 @@ def link_entities(question: str, names: list[str], auto=0.8, margin=0.15, floor=
     return {"linked": linked, "ambiguous": ambiguous}
 
 
+def subgraph(driver, names: list[str], db: str | None = None, limit: int = 25) -> dict:
+    """Nodes with the given names and the story relationships among them (for the picture under an answer)."""
+    db = db or default_db()
+    names = list(dict.fromkeys(names))[:limit]
+    nodes, _, _ = driver.execute_query(
+        "MATCH (n) WHERE n.name IN $names AND NOT n:Resource RETURN n.name AS name, labels(n) AS labels",
+        names=names, database_=db, routing_=RoutingControl.READ)
+    rels, _, _ = driver.execute_query(
+        """MATCH (a)-[r]->(b) WHERE a.name IN $names AND b.name IN $names AND type(r) <> 'INSTANCE_OF'
+           RETURN a.name AS a, type(r) AS t, b.name AS b, coalesce(r.inferred, false) AS inferred, r.via AS via""",
+        names=names, database_=db, routing_=RoutingControl.READ)
+    return {"nodes": [dict(r) for r in nodes], "edges": [dict(r) for r in rels]}
+
+
+def names_in(value, known: set) -> list[str]:
+    """Node names found in a query result (plain values, lists, and path steps like 'A -[T]-> B')."""
+    out = []
+    if isinstance(value, dict):
+        for v in value.values():
+            out += names_in(v, known)
+    elif isinstance(value, (list, tuple)):
+        for v in value:
+            out += names_in(v, known)
+    elif isinstance(value, str):
+        if value in known:
+            out.append(value)
+        elif " -[" in value:
+            out += [p.strip() for p in re.split(r" -\[\w+\]-> ", value) if p.strip() in known]
+    return out
+
+
 # --------------------------------------------------------------------------- chatbot
 
 

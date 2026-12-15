@@ -24,7 +24,7 @@ if env_file.exists():
             k, v = line.split("=", 1)
             os.environ.setdefault(k.strip(), v.strip())
 
-from graphrag import GraphRAGChatbot, connect, provenance  # noqa: E402
+from graphrag import GraphRAGChatbot, connect, names_in, provenance, subgraph  # noqa: E402
 
 BOT = GraphRAGChatbot(connect(), backend=os.environ.get("LLM_BACKEND", "ollama"), max_retries=1)
 LOCK = threading.Lock()
@@ -59,6 +59,9 @@ button{background:var(--navy);color:#fff;border:0;border-radius:10px;padding:0 2
 .timer{font-variant-numeric:tabular-nums;font-weight:700;color:var(--navy);font-style:normal}
 .steps{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.step{background:#f1f5f9;border-radius:8px;padding:4px 8px;font-size:12px;color:var(--navy)}
 .total{background:var(--navy);color:#fff}
+.graphbox{margin-top:12px;border:1px solid var(--line);border-radius:10px;background:#fbfcfe}
+.graphbox .cap{font-size:12px;color:var(--muted);padding:6px 10px;border-bottom:1px solid var(--line)}
+svg text{font-family:inherit}
 </style></head><body>
 <header><span class="star">★</span><div><h1>The Little Prince — GraphRAG chatbot</h1>
 <p>Question → LLM writes Cypher (Text2Cypher) → Neo4j → grounded answer · every answer says whether it is written in the book or inferred by rule R1</p></div></header>
@@ -74,6 +77,28 @@ const chips=document.getElementById('chips'),log=document.getElementById('log'),
 EXAMPLES.forEach(t=>{const c=document.createElement('button');c.type='button';c.className='chip';c.textContent=t;c.onclick=()=>ask(t);chips.appendChild(c)});
 const esc=s=>String(s).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
 const LABEL={explicit:'Written in the book',inferred:'Inferred by rule R1',mixed:'Book + rule R1',none:'No rows in the graph'};
+const COL={Inhabitant:'#E9A23B',Planet:'#5DB85D',RealPerson:'#B07CE0',Character:'#4C8BF5',Place:'#A8D5A2'};
+function colorOf(l){for(const k of ['Inhabitant','Planet','RealPerson','Character','Place'])if(l.includes(k))return COL[k];return '#ccc'}
+function shortName(n){return n.replace(/^The /,'').replace('Planet of the ','Planet: ').replace('Antoine de Saint-Exupery','Saint-Exupéry').replace('Consuelo de Saint-Exupery','Consuelo').replace('Silvia Hamilton Reinhardt','S. H. Reinhardt')}
+function drawGraph(g){if(!g||!g.nodes||!g.nodes.length)return '';
+ const W=880,H=g.nodes.length>8?420:340,R=30,deg={};g.nodes.forEach(n=>deg[n.name]=0);g.edges.forEach(e=>{deg[e.a]=(deg[e.a]||0)+1;deg[e.b]=(deg[e.b]||0)+1});
+ const ns=[...g.nodes].sort((x,y)=>deg[y.name]-deg[x.name]);const pos={};const hub=ns.length>2&&deg[ns[0].name]>=2;
+ const ring=hub?ns.slice(1):ns;
+ if(hub&&ring.length<=3){pos[ns[0].name]=[W/2,H*0.74];ring.forEach((n,i)=>{const a=Math.PI*(1.15+0.7*(ring.length===1?0.5:i/(ring.length-1)));pos[n.name]=[W/2+W*0.3*Math.cos(a),H*0.74+H*0.55*Math.sin(a)]})}
+ else{if(hub)pos[ns[0].name]=[W/2,H/2];ring.forEach((n,i)=>{const a=-Math.PI/2+2*Math.PI*i/ring.length;const rx=ring.length<=2?W*0.28:W*0.38,ry=H*0.36;pos[n.name]=[W/2+rx*Math.cos(a),H/2+ry*Math.sin(a)]})}
+ if(ring.length===1&&!hub)pos[ring[0].name]=[W/2,H/2];
+ let s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#8A8F99"/></marker><marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#D7263D"/></marker></defs>';
+ const pairs={};g.edges.forEach(e=>{const k=e.a+'|'+e.b;(pairs[k]=pairs[k]||[]).push(e)});
+ Object.values(pairs).forEach(es=>{const e=es[0],[x1,y1]=pos[e.a],[x2,y2]=pos[e.b];if(x1===undefined)return;const d=Math.hypot(x2-x1,y2-y1)||1,ux=(x2-x1)/d,uy=(y2-y1)/d;
+  const inf=es.some(x=>x.inferred),c=inf?'#D7263D':'#8A8F99';const sx=x1+ux*R,sy=y1+uy*R,ex=x2-ux*(R+4),ey=y2-uy*(R+4);
+  s+='<line x1="'+sx+'" y1="'+sy+'" x2="'+ex+'" y2="'+ey+'" stroke="'+c+'" stroke-width="'+(inf?3:1.6)+'"'+(inf?' stroke-dasharray="7 5"':'')+' marker-end="url(#'+(inf?'ai':'ar')+')"/>';
+  const lab=es.map(x=>x.t+(x.inferred?' (inferred)':'')).join(' · '),mx=(sx+ex)/2,my=(sy+ey)/2,w=lab.length*6.4+10;
+  s+='<rect x="'+(mx-w/2)+'" y="'+(my-9)+'" width="'+w+'" height="17" rx="4" fill="white" opacity="0.92"/><text x="'+mx+'" y="'+(my+4)+'" font-size="11" text-anchor="middle" fill="'+c+'"'+(inf?' font-weight="700"':'')+'>'+esc(lab)+'</text>'});
+ ns.forEach(n=>{const [x,y]=pos[n.name];const c=colorOf(n.labels);const words=shortName(n.name).split(' ');
+  s+='<circle cx="'+x+'" cy="'+y+'" r="'+R+'" fill="'+c+'" stroke="white" stroke-width="2"/>';
+  const lines=[];let cur='';words.forEach(w=>{if((cur+' '+w).trim().length>11){if(cur)lines.push(cur);cur=w}else cur=(cur+' '+w).trim()});if(cur)lines.push(cur);
+  lines.forEach((l,i)=>{s+='<text x="'+x+'" y="'+(y+4+(i-(lines.length-1)/2)*12)+'" font-size="10.5" font-weight="700" text-anchor="middle" fill="'+(c==='#A8D5A2'?'#1F2A44':'#fff')+'">'+esc(l)+'</text>'})});
+ return '<div class="graphbox"><div class="cap">The part of the graph behind this answer · '+g.nodes.length+' nodes, '+g.edges.length+' relationships</div>'+s+'</svg></div>'}
 function table(rows){if(!rows.length)return '<p class="meta">(no rows)</p>';const k=Object.keys(rows[0]);
  return '<table><tr>'+k.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+k.map(x=>'<td>'+esc(JSON.stringify(r[x]))+'</td>').join('')+'</tr>').join('')+'</table>'}
 async function ask(text){text=(text||q.value).trim();if(!text)return;q.value='';b.disabled=true;
@@ -91,10 +116,27 @@ async function ask(text){text=(text||q.value).trim();if(!text)return;q.value='';
   if(link)link='<div class="steps">'+link+'</div>';
   if(!d.attempts.length){box.innerHTML='<p class="answer">'+ans+'</p>'+link+'<span class="badge mixed">Clarification · entity linking</span><span class="meta">no query was run · '+((performance.now()-t0)/1000).toFixed(1)+' s</span>';return}
   box.innerHTML='<p class="answer">'+ans+'</p>'+link+'<span class="badge '+d.provenance+'">'+LABEL[d.provenance]+'</span><span class="meta">'+esc(src.replace('Source: ',''))+'</span>'+steps
-   +'<details open><summary>Cypher written by the LLM</summary>'+att+'</details><details><summary>Raw result from Neo4j ('+d.result.length+' rows)</summary>'+table(d.result)+'</details>';
+   +drawGraph(d.subgraph)+'<details open><summary>Cypher written by the LLM</summary>'+att+'</details><details><summary>Raw result from Neo4j ('+d.result.length+' rows)</summary>'+table(d.result)+'</details>';
  }catch(e){box.innerHTML='<pre class="err">'+esc(e)+'</pre>'}finally{clearInterval(tick);b.disabled=false;q.focus()}}
 document.getElementById('f').onsubmit=e=>{e.preventDefault();ask()};q.focus();
 </script></body></html>"""
+
+
+def picture(turn) -> dict:
+    """The part of the graph behind an answer: names in the result + names written or linked in the question."""
+    if not turn.cypher:
+        return {"nodes": [], "edges": []}
+    known = set(BOT.names)
+    q = turn.question.lower()
+    names = names_in(turn.result, known)
+    names += [n for n in BOT.names if n.lower().replace("the ", "", 1) in q]
+    names += [n for _, n, _ in turn.linking.get("linked", [])]
+    try:
+        g = subgraph(BOT.driver, names, BOT.db)
+        via = [e["via"] for e in g["edges"] if e.get("via")]  # the planet behind an inferred MET (rule R1)
+        return subgraph(BOT.driver, names + via, BOT.db) if via else g
+    except Exception:
+        return {"nodes": [], "edges": []}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -127,7 +169,8 @@ class Handler(BaseHTTPRequestHandler):
                    "result": turn.result, "provenance": provenance(turn.result) if turn.cypher else "none",
                    "seconds": round(time.time() - t0, 1),
                    "timings": {k: round(v, 1) for k, v in turn.timings.items()},
-                   "linking": turn.linking}
+                   "linking": turn.linking,
+                   "subgraph": picture(turn)}
         except Exception as e:  # show the problem in the page instead of failing silently
             out = {"error": f"{type(e).__name__}: {e}"}
         self._send(200, json.dumps(out, default=str, ensure_ascii=False), "application/json; charset=utf-8")
