@@ -113,14 +113,14 @@ def draw(nodes, rels, with_inferred, title, out):
     for (a, b), items in pairs.items():
         (x1, y1), (x2, y2) = POS[a], POS[b]
         inf = any(i for _, i in items)
-        rad = 0.0  # inferred edges bow around the planet that sits on the straight line
+        rad = 0.18 if (b, a) in pairs else 0.0  # two opposite arrows between the same nodes: bow them apart
         arr = FancyArrowPatch((x1, y1), (x2, y2), arrowstyle="-|>", mutation_scale=16,
                               shrinkA=30, shrinkB=30, linewidth=2.6 if inf else 1.3,
                               linestyle=(0, (5, 3)) if inf else "-", connectionstyle=f"arc3,rad={rad}",
                               color=INFERRED if inf else "#8A8F99", zorder=1)
         ax.add_patch(arr)
         label = " · ".join(t for t, i in items)
-        if inf:
+        if inf or rad:
             # point on the quadratic curve used by arc3 (control point offset perpendicular to the chord)
             cx, cy = (x1 + x2) / 2 + rad * (y2 - y1), (y1 + y2) / 2 - rad * (x2 - x1)
             t = 0.42
