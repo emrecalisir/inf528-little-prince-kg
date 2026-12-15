@@ -270,6 +270,13 @@ photo(s, IMG / "translations_osaka.jpg", 9.25, 1.6, 2.85,
       "The book in many of its 600+ languages (National Museum of Ethnology, Osaka). Photo: Yanajin33, CC BY-SA 3.0",
       cap_w=3.8)
 
+import sys
+sys.path.insert(0, str(ROOT / "report"))
+from speaker_notes import text as note_text  # noqa: E402
+
+for i, sl in enumerate(prs.slides):
+    sl.notes_slide.notes_text_frame.text = note_text(i)
+
 out = ROOT / "report/presentation.pptx"
 prs.save(out)
 print(f"{len(prs.slides)} slides written to {out}")
