@@ -24,7 +24,7 @@ if env_file.exists():
             k, v = line.split("=", 1)
             os.environ.setdefault(k.strip(), v.strip())
 
-from graphrag import GraphRAGChatbot, connect, names_in, provenance, subgraph  # noqa: E402
+from graphrag import GraphRAGChatbot, connect, names_in, neighbours, provenance, subgraph  # noqa: E402
 
 BOT = GraphRAGChatbot(connect(), backend=os.environ.get("LLM_BACKEND", "ollama"), max_retries=1)
 LOCK = threading.Lock()
@@ -81,7 +81,7 @@ const COL={Inhabitant:'#E9A23B',Planet:'#5DB85D',RealPerson:'#B07CE0',Character:
 function colorOf(l){for(const k of ['Inhabitant','Planet','RealPerson','Character','Place'])if(l.includes(k))return COL[k];return '#ccc'}
 function shortName(n){return n.replace(/^The /,'').replace('Planet of the ','Planet: ').replace('Antoine de Saint-Exupery','Saint-Exupéry').replace('Consuelo de Saint-Exupery','Consuelo').replace('Silvia Hamilton Reinhardt','S. H. Reinhardt')}
 function drawGraph(g){if(!g||!g.nodes||!g.nodes.length)return '';
- const W=880,H=g.nodes.length>8?420:340,R=30,deg={};g.nodes.forEach(n=>deg[n.name]=0);g.edges.forEach(e=>{deg[e.a]=(deg[e.a]||0)+1;deg[e.b]=(deg[e.b]||0)+1});
+ const W=880,H=g.nodes.length>8?440:360,R=34,deg={};g.nodes.forEach(n=>deg[n.name]=0);g.edges.forEach(e=>{deg[e.a]=(deg[e.a]||0)+1;deg[e.b]=(deg[e.b]||0)+1});
  const ns=[...g.nodes].sort((x,y)=>deg[y.name]-deg[x.name]);const pos={};const hub=ns.length>2&&deg[ns[0].name]>=2;
  const ring=hub?ns.slice(1):ns;
  if(hub&&ring.length<=3){pos[ns[0].name]=[W/2,H*0.74];ring.forEach((n,i)=>{const a=Math.PI*(1.15+0.7*(ring.length===1?0.5:i/(ring.length-1)));pos[n.name]=[W/2+W*0.3*Math.cos(a),H*0.74+H*0.55*Math.sin(a)]})}
@@ -96,9 +96,11 @@ function drawGraph(g){if(!g||!g.nodes||!g.nodes.length)return '';
   s+='<rect x="'+(mx-w/2)+'" y="'+(my-9)+'" width="'+w+'" height="17" rx="4" fill="white" opacity="0.92"/><text x="'+mx+'" y="'+(my+4)+'" font-size="11" text-anchor="middle" fill="'+c+'"'+(inf?' font-weight="700"':'')+'>'+esc(lab)+'</text>'});
  ns.forEach(n=>{const [x,y]=pos[n.name];const c=colorOf(n.labels);const words=shortName(n.name).split(' ');
   s+='<circle cx="'+x+'" cy="'+y+'" r="'+R+'" fill="'+c+'" stroke="white" stroke-width="2"/>';
-  const lines=[];let cur='';words.forEach(w=>{if((cur+' '+w).trim().length>11){if(cur)lines.push(cur);cur=w}else cur=(cur+' '+w).trim()});if(cur)lines.push(cur);
-  lines.forEach((l,i)=>{s+='<text x="'+x+'" y="'+(y+4+(i-(lines.length-1)/2)*12)+'" font-size="10.5" font-weight="700" text-anchor="middle" fill="'+(c==='#A8D5A2'?'#1F2A44':'#fff')+'">'+esc(l)+'</text>'})});
- return '<div class="graphbox"><div class="cap">The part of the graph behind this answer · '+g.nodes.length+' nodes, '+g.edges.length+' relationships</div>'+s+'</svg></div>'}
+  const lines=[];let cur='';words.forEach(w=>{if((cur+' '+w).trim().length>10){if(cur)lines.push(cur);cur=w}else cur=(cur+' '+w).trim()});if(cur)lines.push(cur);
+  const longest=Math.max(...lines.map(l=>l.length));const fs=Math.min(10.5,(2*R-8)/(longest*0.58));
+  lines.forEach((l,i)=>{s+='<text x="'+x+'" y="'+(y+fs*0.38+(i-(lines.length-1)/2)*(fs+1.5))+'" font-size="'+fs.toFixed(1)+'" font-weight="700" text-anchor="middle" fill="'+(c==='#A8D5A2'?'#1F2A44':'#fff')+'">'+esc(l)+'</text>'});
+  (n.props||[]).slice(0,3).forEach((p,i)=>{s+='<text x="'+x+'" y="'+(y+R+14+i*13)+'" font-size="10.5" text-anchor="middle" fill="#475569">'+esc(p.replace(/_/g,' '))+'</text>'})});
+ return '<div class="graphbox"><div class="cap">The part of the graph behind this answer · '+g.nodes.length+(g.nodes.length===1?' node, ':' nodes, ')+g.edges.length+(g.edges.length===1?' relationship':' relationships')+'</div>'+s+'</svg></div>'}
 function table(rows){if(!rows.length)return '<p class="meta">(no rows)</p>';const k=Object.keys(rows[0]);
  return '<table><tr>'+k.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+k.map(x=>'<td>'+esc(JSON.stringify(r[x]))+'</td>').join('')+'</tr>').join('')+'</table>'}
 async function ask(text){text=(text||q.value).trim();if(!text)return;q.value='';b.disabled=true;
@@ -132,6 +134,9 @@ def picture(turn) -> dict:
     names += [n for n in BOT.names if n.lower().replace("the ", "", 1) in q]
     names += [n for _, n, _ in turn.linking.get("linked", [])]
     try:
+        names = list(dict.fromkeys(names))
+        if 0 < len(names) <= 2:  # one or two nodes say little: add their direct neighbours
+            names += neighbours(BOT.driver, names, BOT.db)
         g = subgraph(BOT.driver, names, BOT.db)
         via = [e["via"] for e in g["edges"] if e.get("via")]  # the planet behind an inferred MET (rule R1)
         return subgraph(BOT.driver, names + via, BOT.db) if via else g

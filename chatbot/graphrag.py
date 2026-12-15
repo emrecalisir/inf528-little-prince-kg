@@ -258,13 +258,23 @@ def subgraph(driver, names: list[str], db: str | None = None, limit: int = 25) -
     db = db or default_db()
     names = list(dict.fromkeys(names))[:limit]
     nodes, _, _ = driver.execute_query(
-        "MATCH (n) WHERE n.name IN $names AND NOT n:Resource RETURN n.name AS name, labels(n) AS labels",
+        "MATCH (n) WHERE n.name IN $names AND NOT n:Resource RETURN n.name AS name, labels(n) AS labels, "
+        "[k IN keys(n) WHERE NOT k IN ['name', 'description', 'role'] | k + ': ' + toString(n[k])] AS props",
         names=names, database_=db, routing_=RoutingControl.READ)
     rels, _, _ = driver.execute_query(
         """MATCH (a)-[r]->(b) WHERE a.name IN $names AND b.name IN $names AND type(r) <> 'INSTANCE_OF'
            RETURN a.name AS a, type(r) AS t, b.name AS b, coalesce(r.inferred, false) AS inferred, r.via AS via""",
         names=names, database_=db, routing_=RoutingControl.READ)
     return {"nodes": [dict(r) for r in nodes], "edges": [dict(r) for r in rels]}
+
+
+def neighbours(driver, names: list[str], db: str | None = None, limit: int = 8) -> list[str]:
+    """Direct neighbours of the given nodes (story relationships only)."""
+    recs, _, _ = driver.execute_query(
+        """MATCH (n)-[r]-(m) WHERE n.name IN $names AND NOT m:Resource AND type(r) <> 'INSTANCE_OF'
+           RETURN DISTINCT m.name AS name LIMIT $limit""",
+        names=names, limit=limit, database_=db or default_db(), routing_=RoutingControl.READ)
+    return [r["name"] for r in recs]
 
 
 def names_in(value, known: set) -> list[str]:
