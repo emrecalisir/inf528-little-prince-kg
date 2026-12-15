@@ -89,6 +89,7 @@ async function ask(text){text=(text||q.value).trim();if(!text)return;q.value='';
   const L=d.linking||{};let link='';(L.linked||[]).forEach(x=>{link+='<span class="step">🔗 '+esc(x[0])+' → '+esc(x[1])+' ('+x[2]+')</span>'});
   (L.ambiguous||[]).forEach(x=>{link+='<span class="step">❓ '+esc(x[0])+': '+x[1].map(c=>esc(c[0])+' '+c[1]).join(' · ')+'</span>'});
   if(link)link='<div class="steps">'+link+'</div>';
+  if(!d.attempts.length){box.innerHTML='<p class="answer">'+ans+'</p>'+link+'<span class="badge mixed">Clarification · entity linking</span><span class="meta">no query was run · '+((performance.now()-t0)/1000).toFixed(1)+' s</span>';return}
   box.innerHTML='<p class="answer">'+ans+'</p>'+link+'<span class="badge '+d.provenance+'">'+LABEL[d.provenance]+'</span><span class="meta">'+esc(src.replace('Source: ',''))+'</span>'+steps
    +'<details open><summary>Cypher written by the LLM</summary>'+att+'</details><details><summary>Raw result from Neo4j ('+d.result.length+' rows)</summary>'+table(d.result)+'</details>';
  }catch(e){box.innerHTML='<pre class="err">'+esc(e)+'</pre>'}finally{clearInterval(tick);b.disabled=false;q.focus()}}
