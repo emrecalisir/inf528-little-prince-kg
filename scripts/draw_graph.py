@@ -1,37 +1,92 @@
-"""Draw the story graph before (LPG) and after (KG with inferred MET edges).
+"""Draw the story graph before (LPG) and after (KG with inferred MET edges), 16:9, slide-ready.
+
+Reads cypher/export_full_graph.cypher (no database needed) and uses a hand-made layout:
+the prince in the middle, the six small planets and their inhabitants on the right,
+Earth and its characters on the left, real people at the edges.
 
     python scripts/draw_graph.py   ->   figures/lpg_before.png, figures/kg_after.png
 """
-import os
+import re
+from collections import defaultdict
 from pathlib import Path
 
 import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
-import networkx as nx  # noqa: E402
-from neo4j import GraphDatabase  # noqa: E402
+from matplotlib.patches import FancyArrowPatch  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-COLORS = {"Inhabitant": "#E9A23B", "Character": "#4C8BF5", "Planet": "#7BC67B",
-          "Place": "#A8D5A2", "RealPerson": "#C792EA"}
+COLORS = {"Inhabitant": "#E9A23B", "Character": "#4C8BF5", "Planet": "#5DB85D",
+          "Place": "#A8D5A2", "RealPerson": "#B07CE0"}
+INFERRED = "#D7263D"
+
+# hand-made layout on a 16 x 9 canvas
+POS = {
+    "The Little Prince": (8.0, 4.4),
+    # six small planets on an inner arc, their inhabitants on an outer arc (filled in below)
+    # home asteroid and the Rose
+    "Asteroid B-612": (6.7, 7.9), "The Rose": (9.0, 7.9), "The Turkish Astronomer": (4.6, 7.9),
+    # Earth and what happens there
+    "Earth": (3.3, 4.6), "The Fox": (1.1, 6.6), "The Desert Flower": (2.9, 6.9),
+    "The Snake": (5.1, 6.2), "The Railway Switchman": (0.9, 4.6), "The Merchant": (1.2, 2.6),
+    "Rose Garden": (5.4, 5.0), "Sahara Desert": (4.0, 2.2), "The Well": (2.1, 0.8),
+    "The Narrator": (5.9, 1.4),
+    # real people behind the book
+    "Silvia Hamilton Reinhardt": (0.9, 8.4), "Antoine de Saint-Exupery": (9.0, 0.32),
+    "Consuelo de Saint-Exupery": (10.1, 8.5),
+}
+
+import math  # noqa: E402
+
+_PLANETS = ["King", "Conceited Man", "Tippler", "Businessman", "Lamplighter", "Geographer"]
+for _k, _who in enumerate(_PLANETS):
+    # inhabitants on rays 37.5°, 22.5° ... -37.5° from the prince; each planet sits 7.5° above its inhabitant,
+    # so the straight MET arrow from the prince to an inhabitant passes between two planets
+    _ai = math.radians(37.5 - _k * 15)
+    _ap = math.radians(37.5 - _k * 15 + 7.5)
+    POS[f"Planet of the {_who}"] = (8.0 + 4.0 * math.cos(_ap), 4.3 + 4.0 * math.sin(_ap))
+    POS[f"The {_who}"] = (8.0 + 6.3 * math.cos(_ai), 4.3 + 6.3 * math.sin(_ai))
+
+POS = {k: (x, 0.15 + y * 0.93) if not k.startswith(("Planet of", "The King", "The Conceited", "The Tippler",
+         "The Businessman", "The Lamplighter", "The Geographer")) else (x, y) for k, (x, y) in POS.items()}
+
+SHORT_OLD = {"Planet of the ": "Planet of\nthe ", "Antoine de Saint-Exupery": "Saint-Exupéry",
+         "Consuelo de Saint-Exupery": "Consuelo", "Silvia Hamilton Reinhardt": "Silvia H.\nReinhardt",
+         "The Railway Switchman": "Railway\nSwitchman", "The Turkish Astronomer": "Turkish\nAstronomer",
+         "The Desert Flower": "Desert\nFlower", "The Little Prince": "The Little\nPrince",
+         "The Conceited Man": "Conceited\nMan", "Asteroid B-612": "Asteroid\nB-612",
+         "The Businessman": "Business-\nman", "The Lamplighter": "Lamp-\nlighter", "The Geographer": "Geo-\ngrapher"}
 
 
-def short(name: str) -> str:
-    return (name.replace("Planet of the ", "Planet:\n").replace("The ", "")
-            .replace("Antoine de Saint-Exupery", "Saint-Exupery")
-            .replace("Consuelo de Saint-Exupery", "Consuelo")
-            .replace("Silvia Hamilton Reinhardt", "S. Reinhardt"))
+SHORT = {"Planet of the King": "King's\nplanet", "Planet of the Conceited Man": "Conceited\nMan's\nplanet",
+         "Planet of the Tippler": "Tippler's\nplanet", "Planet of the Businessman": "Business-\nman's\nplanet",
+         "Planet of the Lamplighter": "Lamp-\nlighter's\nplanet", "Planet of the Geographer": "Geo-\ngrapher's\nplanet",
+         "Antoine de Saint-Exupery": "Saint-\nExupéry", "Consuelo de Saint-Exupery": "Consuelo",
+         "Silvia Hamilton Reinhardt": "Silvia H.\nReinhardt", "The Railway Switchman": "Railway\nSwitch-\nman",
+         "The Turkish Astronomer": "Turkish\nAstro-\nnomer", "The Desert Flower": "Desert\nFlower",
+         "The Little Prince": "The Little\nPrince", "The Conceited Man": "Conceited\nMan",
+         "Asteroid B-612": "Asteroid\nB-612", "The Businessman": "Business-\nman", "The Lamplighter": "Lamp-\nlighter",
+         "The Geographer": "Geo-\ngrapher", "Sahara Desert": "Sahara\nDesert", "Rose Garden": "Rose\nGarden"}
+
+
+def short(name):
+    return SHORT.get(name, name.replace("The ", ""))
 
 
 def load():
-    d = GraphDatabase.driver(os.environ["NEO4J_URI"],
-                             auth=(os.environ.get("NEO4J_USER", "neo4j"), os.environ["NEO4J_PASSWORD"]))
-    nodes, _, _ = d.execute_query("MATCH (n) WHERE NOT n:Resource RETURN n.name AS name, labels(n) AS labels")
-    rels, _, _ = d.execute_query(
-        "MATCH (a)-[r]->(b) WHERE NOT a:Resource AND NOT b:Resource AND type(r) <> 'INSTANCE_OF' "
-        "RETURN a.name AS a, type(r) AS t, b.name AS b, coalesce(r.inferred, false) AS inferred")
-    d.close()
+    text = (ROOT / "cypher/export_full_graph.cypher").read_text()
+    nodes, var = {}, {}
+    for v, labels, props in re.findall(r"^CREATE \((n\d+):([\w:]+) (\{.*\})\)$", text, flags=re.M):
+        if "Resource" in labels:
+            continue
+        name = re.search(r'name: "([^"]+)"', props).group(1)
+        var[v] = name
+        nodes[name] = labels.split(":")
+    rels = []
+    for a, t, props, b in re.findall(r"^CREATE \((n\d+)\)-\[:(\w+)( \{.*?\})?\]->\((n\d+)\)$", text, flags=re.M):
+        if a in var and b in var and t != "INSTANCE_OF":
+            rels.append((var[a], t, var[b], "inferred: true" in (props or "")))
     return nodes, rels
 
 
@@ -42,50 +97,64 @@ def color(labels):
     return "#cccccc"
 
 
-def draw(nodes, rels, with_inferred: bool, title: str, out: Path, pos):
-    g = nx.MultiDiGraph()
-    for n in nodes:
-        g.add_node(n["name"], c=color(n["labels"]))
-    shown = [r for r in rels if with_inferred or not r["inferred"]]
-    for r in shown:
-        g.add_edge(r["a"], r["b"], t=r["t"], inferred=r["inferred"])
-    plt.figure(figsize=(16, 11))
-    nx.draw_networkx_nodes(g, pos, node_color=[g.nodes[n]["c"] for n in g], node_size=1500, alpha=0.95)
-    nx.draw_networkx_labels(g, pos, labels={n: short(n) for n in g}, font_size=7.5)
-    explicit = [(a, b) for a, b, d in g.edges(data=True) if not d["inferred"]]
-    inferred = [(a, b) for a, b, d in g.edges(data=True) if d["inferred"]]
-    nx.draw_networkx_edges(g, pos, edgelist=explicit, edge_color="#777777", arrows=True, arrowsize=12,
-                           node_size=1500, width=1.1)
-    if inferred:
-        nx.draw_networkx_edges(g, pos, edgelist=inferred, edge_color="#D7263D", style="dashed", width=2.2,
-                               arrows=True, arrowsize=14, node_size=1500)
-    elabels = {}
-    for a, b, d in g.edges(data=True):
-        elabels[(a, b)] = d["t"] + (" (inferred)" if d["inferred"] else "")
-    nx.draw_networkx_edge_labels(g, pos, edge_labels=elabels, font_size=6.5,
-                                 font_color="#333333", label_pos=0.5, rotate=False)
-    handles = [plt.Line2D([], [], marker="o", ls="", color=c, markersize=11, label=k) for k, c in COLORS.items()]
+def draw(nodes, rels, with_inferred, title, out):
+    fig, ax = plt.subplots(figsize=(16, 9), dpi=200)
+    ax.set_xlim(-0.4, 16.2)
+    ax.set_ylim(-0.3, 8.66)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    R = 0.47  # node radius in data units (for arrow shrink)
+    # group parallel edges so their labels are merged ("LOVES · TAMED")
+    pairs = defaultdict(list)
+    for a, t, b, inf in rels:
+        if inf and not with_inferred:
+            continue
+        pairs[(a, b)].append((t, inf))
+    for (a, b), items in pairs.items():
+        (x1, y1), (x2, y2) = POS[a], POS[b]
+        inf = any(i for _, i in items)
+        rad = 0.0  # inferred edges bow around the planet that sits on the straight line
+        arr = FancyArrowPatch((x1, y1), (x2, y2), arrowstyle="-|>", mutation_scale=16,
+                              shrinkA=30, shrinkB=30, linewidth=2.6 if inf else 1.3,
+                              linestyle=(0, (5, 3)) if inf else "-", connectionstyle=f"arc3,rad={rad}",
+                              color=INFERRED if inf else "#8A8F99", zorder=1)
+        ax.add_patch(arr)
+        label = " · ".join(t for t, i in items)
+        if inf:
+            # point on the quadratic curve used by arc3 (control point offset perpendicular to the chord)
+            cx, cy = (x1 + x2) / 2 + rad * (y2 - y1), (y1 + y2) / 2 - rad * (x2 - x1)
+            t = 0.42
+            mx = (1 - t) ** 2 * x1 + 2 * (1 - t) * t * cx + t ** 2 * x2
+            my = (1 - t) ** 2 * y1 + 2 * (1 - t) * t * cy + t ** 2 * y2
+        else:
+            mx, my = x1 + (x2 - x1) * 0.5, y1 + (y2 - y1) * 0.5
+        ax.text(mx, my, label, fontsize=8.5, ha="center", va="center", zorder=3,
+                color=INFERRED if inf else "#333333", fontweight="bold" if inf else "normal",
+                bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.85))
+    for name, labels in nodes.items():
+        x, y = POS[name]
+        big = name == "The Little Prince"
+        ax.add_patch(plt.Circle((x, y), R * (1.35 if big else 1), color=color(labels), zorder=2, ec="white", lw=2))
+        ax.text(x, y, short(name), fontsize=11 if big else 8.6, ha="center", va="center", zorder=4,
+                fontweight="bold", color="white" if color(labels) not in (COLORS["Place"],) else "#1F2A44")
+    handles = [plt.Line2D([], [], marker="o", ls="", color=c, markersize=13, label=k) for k, c in COLORS.items()]
     if with_inferred:
-        handles.append(plt.Line2D([], [], color="#D7263D", ls="--", lw=2.2, label="MET inferred by rule R1"))
-    plt.legend(handles=handles, loc="lower left", fontsize=10, frameon=False)
-    plt.title(title, fontsize=15)
-    plt.axis("off")
-    plt.tight_layout()
-    plt.savefig(out, dpi=150)
-    plt.close()
+        handles.append(plt.Line2D([], [], color=INFERRED, ls="--", lw=2.6, label="MET inferred by rule R1"))
+    ax.legend(handles=handles, loc="lower left", bbox_to_anchor=(0.0, -0.01), fontsize=11, frameon=False, ncol=1)
+    ax.set_title(title, fontsize=18, fontweight="bold", color="#1F2A44", pad=6)
+    fig.subplots_adjust(left=0.01, right=0.99, top=0.95, bottom=0.01)
+    fig.savefig(out, dpi=200)
+    plt.close(fig)
 
 
 if __name__ == "__main__":
     nodes, rels = load()
+    missing = set(nodes) - set(POS)
+    assert not missing, missing
     fig = ROOT / "figures"
-    fig.mkdir(exist_ok=True)
-    n_exp = sum(1 for r in rels if not r["inferred"])
-    full = nx.Graph()
-    full.add_nodes_from(n["name"] for n in nodes)
-    full.add_edges_from((r["a"], r["b"]) for r in rels)
-    pos = nx.spring_layout(full, seed=7, k=0.9, iterations=300)  # same positions in both figures
-    draw(nodes, rels, False, f"Labeled Property Graph: {len(nodes)} nodes, {n_exp} relationships",
-         fig / "lpg_before.png", pos)
-    draw(nodes, rels, True, f"Knowledge Graph after rule R1: +{len(rels) - n_exp} inferred MET relationships",
-         fig / "kg_after.png", pos)
-    print("figures written")
+    n_exp = sum(1 for r in rels if not r[3])
+    draw(nodes, rels, False, f"Before: Labeled Property Graph — {len(nodes)} nodes, {n_exp} relationships",
+         fig / "lpg_before.png")
+    draw(nodes, rels, True, f"After: Knowledge Graph — rule R1 adds {len(rels) - n_exp} MET relationships (red)",
+         fig / "kg_after.png")
+    print("figures written", len(nodes), "nodes", len(rels), "relationships")
