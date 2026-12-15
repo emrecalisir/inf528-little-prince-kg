@@ -129,6 +129,12 @@ def draw(nodes, rels, with_inferred, title, out):
         else:
             f = 0.16 if "MARRIED_TO" in label else 0.5  # long edge: keep its label away from the busy centre
             mx, my = x1 + (x2 - x1) * f, y1 + (y2 - y1) * f
+            length = math.hypot(x2 - x1, y2 - y1)
+            if length < 1.8:  # short edge: move the label beside the arrow so the arrow stays visible
+                nx, ny = -(y2 - y1) / length, (x2 - x1) / length
+                if ny > 0:  # put the label below the arrow
+                    nx, ny = -nx, -ny
+                mx, my = mx + nx * 0.26, my + ny * 0.26
         ax.text(mx, my, label, fontsize=8.5, ha="center", va="center", zorder=3,
                 color=INFERRED if inf else "#333333", fontweight="bold" if inf else "normal",
                 bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.85))
