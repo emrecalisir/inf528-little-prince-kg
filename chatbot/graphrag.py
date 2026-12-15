@@ -17,6 +17,7 @@ import time
 import re
 import urllib.request
 from dataclasses import dataclass, field
+from difflib import SequenceMatcher
 
 from neo4j import GraphDatabase, RoutingControl
 
@@ -199,6 +200,59 @@ def clean_cypher(text: str) -> str:
     return text.strip().rstrip(";")
 
 
+# --------------------------------------------------------------------------- entity linking
+# Step 2 of the lecture's grounding flow: map names in the question to exact node names before Text2Cypher,
+# so a typo ("Tipler") is corrected and an unclear name ("Littler") is asked back instead of guessed.
+
+STOP = set("""a an the and or of to in on at by with for from about is are was were be been did do does done has have had
+who whom what which when where why how many much more most than then there their his her its it they them this that these
+those meet meets met meeting visit visits visited visiting live lives lived living on planet planets order relationship
+relationships connected connection between same type kind special inferred explicit written book graph character
+characters list all any some each every count compare comparison number people person did tell give show say said
+little prince""".split())
+
+
+def _sim(a: str, b: str) -> float:
+    return SequenceMatcher(None, a.lower(), b.lower()).ratio()
+
+
+def link_entities(question: str, names: list[str], auto=0.8, margin=0.15, floor=0.5) -> dict:
+    """Return {"linked": [(word, name, score)], "ambiguous": [(word, [(name, score), ...])]}."""
+    plain = {n: n.lower().replace("the ", "", 1) for n in names}
+    q = question.lower()
+    present = {n for n, p in plain.items() if p in q}  # names already written correctly in the question
+    covered = {w for n in present for w in plain[n].split()}
+    # a typo is compared with characters and places, not with "Planet of the ..." unless the question says planet
+    pool = {n: p for n, p in plain.items() if n not in present and (not n.startswith("Planet of") or "planet" in q)}
+    words = [w.strip("?.,!'\"") for w in question.split()]
+    linked, ambiguous, skip = [], [], set()
+    for i, w in enumerate(words):
+        lw = w.lower()
+        if i in skip or len(lw) < 3 or lw in STOP or lw in covered:
+            continue
+        cands, used_pair = [], {}
+        for n, p in pool.items():
+            best = max(_sim(lw, part) for part in [p] + p.split())
+            if i + 1 < len(words):  # two-word spelling of a one-word name ("lamp lighter")
+                pair = _sim(lw + words[i + 1].lower(), p.replace(" ", ""))
+                if pair > best:
+                    best, used_pair[n] = pair, True
+            cands.append((round(best, 2), n))
+        if len(cands) < 2:
+            continue
+        cands.sort(reverse=True)
+        (s1, n1), (s2, _) = cands[0], cands[1]
+        if s1 >= 0.97 and not used_pair.get(n1):
+            continue  # an exact word of a name
+        if s1 >= auto and s1 - s2 >= margin:
+            linked.append((w + (" " + words[i + 1] if used_pair.get(n1) else ""), n1, s1))
+            if used_pair.get(n1):
+                skip.add(i + 1)
+        elif s1 >= floor:
+            ambiguous.append((w, [(n, sc) for sc, n in cands[:3] if sc >= floor]))
+    return {"linked": linked, "ambiguous": ambiguous}
+
+
 # --------------------------------------------------------------------------- chatbot
 
 
@@ -209,7 +263,8 @@ class Turn:
     cypher: str = ""
     result: list = field(default_factory=list)
     answer: str = ""
-    timings: dict = field(default_factory=dict)  # seconds per step: text2cypher, neo4j, answer
+    timings: dict = field(default_factory=dict)
+    linking: dict = field(default_factory=dict)  # seconds per step: text2cypher, neo4j, answer
 
 
 class GraphRAGChatbot:
@@ -219,9 +274,21 @@ class GraphRAGChatbot:
         self.llm = BACKENDS[backend]
         self.schema = get_schema(driver, db)
         self.extra_rules = EXTRA_RULES_V2 if prompt_version >= 2 else ""
+        recs, _, _ = driver.execute_query("MATCH (n) WHERE NOT n:Resource RETURN n.name AS name",
+                                          database_=self.db, routing_=RoutingControl.READ)
+        self.names = [r["name"] for r in recs]
 
     def ask(self, question: str) -> Turn:
         turn, hint = Turn(question), ""
+        turn.linking = link_entities(question, self.names)
+        if turn.linking["ambiguous"]:
+            word, cands = turn.linking["ambiguous"][0]
+            options = ", ".join(n for n, _ in cands)
+            turn.answer = (f"I could not find '{word}' in the graph. Did you mean: {options}?\n"
+                           "Source: entity linking (no query was run).")
+            return turn
+        for word, name, _ in turn.linking["linked"]:
+            hint += f"\nEntity linking: in this question '{word}' means the node named '{name}'.\n"
         tm = turn.timings
         tm.update(text2cypher=0.0, neo4j=0.0, answer=0.0)
         for _ in range(self.max_retries + 1):

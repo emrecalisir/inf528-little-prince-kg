@@ -86,7 +86,10 @@ async function ask(text){text=(text||q.value).trim();if(!text)return;q.value='';
   let att=d.attempts.map((a,i)=>'<p class="meta">Attempt '+(i+1)+(a.error?' — rejected by Neo4j':'')+'</p><pre>'+esc(a.cypher)+'</pre>'+(a.error?'<pre class="err">'+esc(a.error)+'</pre>':'')).join('');
   const T=d.timings||{};const total=((performance.now()-t0)/1000).toFixed(1);
   const steps='<div class="steps"><span class="step total">⏱ '+total+' s total</span><span class="step">1 · LLM writes Cypher: '+(T.text2cypher??'-')+' s</span><span class="step">2 · Neo4j query: '+(T.neo4j??'-')+' s</span><span class="step">3 · LLM writes answer: '+(T.answer??'-')+' s</span></div>';
-  box.innerHTML='<p class="answer">'+ans+'</p><span class="badge '+d.provenance+'">'+LABEL[d.provenance]+'</span><span class="meta">'+esc(src.replace('Source: ',''))+'</span>'+steps
+  const L=d.linking||{};let link='';(L.linked||[]).forEach(x=>{link+='<span class="step">🔗 '+esc(x[0])+' → '+esc(x[1])+' ('+x[2]+')</span>'});
+  (L.ambiguous||[]).forEach(x=>{link+='<span class="step">❓ '+esc(x[0])+': '+x[1].map(c=>esc(c[0])+' '+c[1]).join(' · ')+'</span>'});
+  if(link)link='<div class="steps">'+link+'</div>';
+  box.innerHTML='<p class="answer">'+ans+'</p>'+link+'<span class="badge '+d.provenance+'">'+LABEL[d.provenance]+'</span><span class="meta">'+esc(src.replace('Source: ',''))+'</span>'+steps
    +'<details open><summary>Cypher written by the LLM</summary>'+att+'</details><details><summary>Raw result from Neo4j ('+d.result.length+' rows)</summary>'+table(d.result)+'</details>';
  }catch(e){box.innerHTML='<pre class="err">'+esc(e)+'</pre>'}finally{clearInterval(tick);b.disabled=false;q.focus()}}
 document.getElementById('f').onsubmit=e=>{e.preventDefault();ask()};q.focus();
@@ -122,7 +125,8 @@ class Handler(BaseHTTPRequestHandler):
                    "attempts": [{"cypher": c, "error": e} for c, e in turn.attempts],
                    "result": turn.result, "provenance": provenance(turn.result) if turn.cypher else "none",
                    "seconds": round(time.time() - t0, 1),
-                   "timings": {k: round(v, 1) for k, v in turn.timings.items()}}
+                   "timings": {k: round(v, 1) for k, v in turn.timings.items()},
+                   "linking": turn.linking}
         except Exception as e:  # show the problem in the page instead of failing silently
             out = {"error": f"{type(e).__name__}: {e}"}
         self._send(200, json.dumps(out, default=str, ensure_ascii=False), "application/json; charset=utf-8")

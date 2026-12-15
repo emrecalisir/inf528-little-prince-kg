@@ -127,7 +127,8 @@ def draw(nodes, rels, with_inferred, title, out):
             mx = (1 - t) ** 2 * x1 + 2 * (1 - t) * t * cx + t ** 2 * x2
             my = (1 - t) ** 2 * y1 + 2 * (1 - t) * t * cy + t ** 2 * y2
         else:
-            mx, my = x1 + (x2 - x1) * 0.5, y1 + (y2 - y1) * 0.5
+            f = 0.16 if "MARRIED_TO" in label else 0.5  # long edge: keep its label away from the busy centre
+            mx, my = x1 + (x2 - x1) * f, y1 + (y2 - y1) * f
         ax.text(mx, my, label, fontsize=8.5, ha="center", va="center", zorder=3,
                 color=INFERRED if inf else "#333333", fontweight="bold" if inf else "normal",
                 bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.85))
