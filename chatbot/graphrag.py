@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 import re
 import urllib.request
 from dataclasses import dataclass, field
@@ -85,7 +86,7 @@ def run_cypher(driver, cypher: str, db: str | None = None) -> list[dict]:
 
 def llm_ollama(prompt: str, model: str = "qwen3:8b") -> str:
     body = json.dumps({
-        "model": model, "stream": False, "think": False,
+        "model": model, "stream": False, "think": False, "keep_alive": "60m",
         "options": {"temperature": 0},
         "messages": [{"role": "user", "content": prompt}],
     }).encode()
@@ -208,6 +209,7 @@ class Turn:
     cypher: str = ""
     result: list = field(default_factory=list)
     answer: str = ""
+    timings: dict = field(default_factory=dict)  # seconds per step: text2cypher, neo4j, answer
 
 
 class GraphRAGChatbot:
@@ -220,12 +222,18 @@ class GraphRAGChatbot:
 
     def ask(self, question: str) -> Turn:
         turn, hint = Turn(question), ""
+        tm = turn.timings
+        tm.update(text2cypher=0.0, neo4j=0.0, answer=0.0)
         for _ in range(self.max_retries + 1):
+            t0 = time.time()
             cypher = clean_cypher(self.llm(TEXT2CYPHER.format(schema=self.schema, question=question,
                                                               extra_rules=self.extra_rules,
                                                               error_hint=hint)))
+            tm["text2cypher"] += time.time() - t0
+            t0 = time.time()
             try:
                 rows = run_cypher(self.driver, cypher, self.db)
+                tm["neo4j"] += time.time() - t0
             except Exception as e:  # syntax error, unknown label, write attempt ...
                 err = str(e).split("\n")[0][:300]
                 turn.attempts.append((cypher, err))
@@ -239,9 +247,11 @@ class GraphRAGChatbot:
             turn.answer = "I could not build a working Cypher query for this question."
             return turn
         prov = provenance(turn.result)
+        t0 = time.time()
         answer = self.llm(ANSWER.format(question=question, cypher=turn.cypher, provenance=prov,
                                         result=json.dumps(turn.result, default=str))).strip()
         answer = re.sub(r"<think>.*?</think>", "", answer, flags=re.S).strip()
         answer = re.sub(r"\n*Source:.*$", "", answer, flags=re.S | re.I).strip()
+        tm["answer"] = time.time() - t0
         turn.answer = f"{answer}\n{SOURCE_LINE[prov]}"
         return turn

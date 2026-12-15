@@ -3,3 +3,6 @@ __pycache__/
 .env
 .ipynb_checkpoints/
 .DS_Store
+.neo4j/
+.venv/
+.env.local
