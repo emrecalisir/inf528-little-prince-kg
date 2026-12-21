@@ -1,0 +1,82 @@
+## Characters of the book in Wikidata (P1441 present in work = Q25338)
+     Q2877600  B612 - fictional asteroid
+    Q58185387  the little prince - character from Saint-Exupéry's The Little Prince
+    Q58185595  the rose - character from Saint-Exupéry's The Little Prince
+## The Little Prince (book)  (search: The Little Prince)
+       Q25338  The Little Prince - novel by Antoine de Saint-Exupéry (1943)
+    Q16386722  The Little Prince - 2015 animated film directed by Mark Osborne
+     Q1199280  The Little Prince - 1974 film by Stanley Donen
+     Q7747693  The Little Prince - opera by Rachel Portman
+     Q3225511  The Little Prince - 2010 television series
+    Q56192539  The Little Prince - klingon edition
+## Asteroid B-612  (search: B 612)
+     Q2877600  B612 - fictional asteroid
+     Q2876672  B612 - Wikimedia disambiguation page
+## Earth  (search: Earth)
+           Q2  Earth - third planet from the Sun in the Solar System
+       Q55188  Earth - 1930 film by Alexander Dovzhenko, Yuliya Solntseva
+     Q3518604  Earth - 1990 novel by David Brin
+     Q5327042  Earth - 1978 album by Jefferson Starship
+       Q36133  soil - natural body consisting of layers that are primarily composed of minerals
+       Q28974  Earth, Wind & Fire - American musical group
+## Sahara Desert  (search: Sahara)
+        Q6583  Sahara - desert on the African continent
+    Q20001018  Sahara - female given name
+    Q11891910  Sahara - 2010 studio album by Anna Puu
+    Q25634049  Sahara Knite - British Indian webcam model, pornographic film actress, and television actress
+       Q40362  Sahrawi Arab Democratic Republic - partially recognised state in the western Maghreb
+    Q16471862  Sahara Sands - fashion model and pornographic actress
+## Antoine de Saint-Exupery  (search: Antoine de Saint-Exupéry)
+        Q2908  Antoine de Saint-Exupéry - French writer and aviator (1900–1944)
+   Q135432192  Antoine de Saint-Exupéry - 
+   Q140054645  Antoine de Saint Exupery - school in São Paulo, São Paulo, Brazil
+    Q85087595  Avenue Antoine de Saint-Exupéry - Antoine de Saint-Exupérylaan - street in Woluwe-Saint-Pierre, Belgium
+       Q65335  Antoine de Saint Exupéry Airport - airport serving San Antonio Oeste, Rio Negro, Argentina
+    Q20971131  Antoine de Saint-Exupery Museum - 
+## Consuelo de Saint-Exupery  (search: Consuelo de Saint-Exupéry)
+      Q445703  Consuelo de Saint Exupéry - Salvadoran-French writer and artist (1901-1979)
+## Leon Werth  (search: Léon Werth)
+      Q733174  Léon Werth - French writer (1878–1955)
+   Q133355981  Leon Werth - 
+## Charles Lindbergh  (search: Charles Lindbergh)
+        Q1618  Charles Lindbergh - American aviator, author, inventor, explorer, and social activist (1902–1974)
+     Q5080253  Charles Lindbergh - Wikimedia disambiguation page
+   Q141680541  Charles Lindbergh - 
+    Q15903142  Charles Augustus Lindbergh Jr. - eldest child of aviator Charles Lindbergh and writer Anne Morrow Lindbergh
+    Q54001294  Chuck McGill - character in the US television series Better Call Saul
+    Q47509622  Charles Lindbergh and Alexis Carrel - painting by Samuel Johnson Woolf
+## Land Morrow Lindbergh  (search: Land Morrow Lindbergh)
+   Q117788344  Land Lindbergh - son of Charles Lindbergh
+## Charles De Koninck  (search: Charles De Koninck)
+     Q2958855  Charles De Koninck - Canadian philosopher
+## Thomas De Koninck  (search: Thomas De Koninck)
+     Q3525034  Thomas De Koninck - Canadian philosopher (1934-2026)
+   Q122088063  Thomas De Koninck, attiseur de consciences - literary work by Thierry Dimanche
+## Silvia Hamilton Reinhardt  (search: Silvia Hamilton)
+## Eugene Reynal  (search: Eugene Reynal)
+     Q5407685  Eugene Reynal - American book publisher
+## Letter to a Hostage  (search: Letter to a Hostage)
+     Q3237012  Letter to a Hostage - essay by Antoine de Saint-Exupéry
+## Reynal & Hitchcock  (search: Reynal & Hitchcock)
+     Q2147178  Reynal & Hitchcock - publishing company in New York
+## The Morgan Library & Museum  (search: Morgan Library & Museum)
+     Q1478423  The Morgan Library & Museum - library and museum in New York, New York
+## New York City  (search: New York City)
+          Q60  New York City - most populous city in the United States
+     Q7013143  New York City - 1984 video game
+   Q116672088  New York City - 2023 studio album by The Men
+   Q135264430  NY City - Tony Hawk's Pro Skater 2 level
+        Q7733  New York City Subway - rapid transit system in New York City
+      Q408230  New York City Public Schools - department of the government of New York City
+## Asharoken  (search: Asharoken)
+     Q3459881  Asharoken - village in Suffolk County, New York, United States
+    Q34637510  Asharoken Beach - beach in Suffolk County, New York, United States
+## Quebec  (search: Quebec City)
+        Q2145  Quebec City - capital city of the province of Quebec, Canada
+      Q794549  Québec City Jean Lesage International Airport - international airport servicing Quebec City
+    Q96400665  Quebec City - electoral district in the Province of Canada
+     Q5172933  Québec City–Windsor Corridor - railway line in Ontario and Quebec, Canada
+      Q371553  Fortifications of Québec - fortification
+     Q1419251  Quebec City–Windsor Corridor - area of Canada with Highway 401 and Autoroute 20 as backbones
+## Saint-Amour  (search: Saint-Amour Jura)
+## The Baobabs  (search: Adansonia)

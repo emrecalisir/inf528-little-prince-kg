@@ -1,0 +1,92 @@
+{
+ "full": {
+  "Q1": {
+   "correct": false,
+   "note": "Incorrect Cypher: after the new 'also return X.description' rule the model wrote a pattern expression in RETURN; Neo4j rejected it twice, so no answer (round 1 ran but left out the description)."
+  },
+  "Q2": {
+   "correct": true,
+   "note": "Correct; says the information comes from Wikidata."
+  },
+  "Q3": {
+   "correct": true,
+   "note": "Correct; inferred by R1 (the model's paraphrase of the rule is loose)."
+  },
+  "Q4": {
+   "correct": true,
+   "note": "Correct; inferred by R3 via The Well."
+  },
+  "Q5": {
+   "correct": true,
+   "note": "Correct 4-hop path; source line: partly book, partly rule."
+  },
+  "Q6": {
+   "correct": false,
+   "note": "Path correct, but the LLM wrote 'based on relationships explicitly stated in the book', although Narrator -VISITED-> Earth is inferred (the source line is right): LLM hallucination about provenance."
+  },
+  "Q7": {
+   "correct": true,
+   "note": "Correct order 1-7."
+  },
+  "Q8": {
+   "correct": false,
+   "note": "Incorrect Cypher: the question says 'make', so the model used MADE (prince -> artifacts) instead of DREW; empty result."
+  },
+  "Q9": {
+   "correct": true,
+   "note": "Correct: Fox 5, Snake 3."
+  },
+  "Q10": {
+   "correct": true,
+   "note": "Correct, with both dates; says Wikidata."
+  }
+ },
+ "pruned": {
+  "Q1": {
+   "correct": false,
+   "note": "Same as full: no working query (a quote inside a name broke the first query, a pattern expression the second)."
+  },
+  "Q2": {
+   "correct": true,
+   "note": "Correct; says the information comes from Wikidata."
+  },
+  "Q3": {
+   "correct": true,
+   "note": "Correct; inferred by R1 (the model's paraphrase of the rule is loose)."
+  },
+  "Q4": {
+   "correct": true,
+   "note": "Correct; inferred by R3 via The Well."
+  },
+  "Q5": {
+   "correct": true,
+   "note": "Correct 4-hop path; source line: partly book, partly rule."
+  },
+  "Q6": {
+   "correct": false,
+   "note": "Path correct, but the LLM wrote 'based on relationships explicitly stated in the book', although Narrator -VISITED-> Earth is inferred (the source line is right): LLM hallucination about provenance."
+  },
+  "Q7": {
+   "correct": true,
+   "note": "Correct order 1-7."
+  },
+  "Q8": {
+   "correct": false,
+   "note": "Incorrect Cypher: the question says 'make', so the model used MADE (prince -> artifacts) instead of DREW; empty result."
+  },
+  "Q9": {
+   "correct": true,
+   "note": "Correct: Fox 5, Snake 3."
+  },
+  "Q10": {
+   "correct": true,
+   "note": "Correct, with both dates; says Wikidata."
+  }
+ },
+ "round1": {
+  "full": 5,
+  "pruned": 6
+ },
+ "analysis": "Round 1 (before fixes, kept in results/eval_*_round1.*) scored 5/10 (full) and 6/10 (pruned). Three of the errors were in our own code, not in the LLM: (1) the typo checker took the word 'born' for a misspelt name and asked 'did you mean ...?' instead of running the query (found in a first partial run; now only capitalised words are questioned); (2) path answers lost the inferred flag of their steps, so the source line said 'book' for paths that use inferred MET or VISITED relationships (the path template now returns inferred and source per step); (3) Wikidata values returned under another column name (antoine_birth) were not recognised (provenance now also reads the Cypher query). After these fixes the score is 7/10 with both schemas. The three remaining errors are one LLM hallucination (Q6: the answer text calls an inferred step 'explicit') and two incorrect Cypher queries: Q8 picks the relationship by the question's verb ('make' -> MADE instead of DREW), and Q1 broke because a prompt rule we added for it ('also return X.description') led the model to write invalid Cypher, a reminder that each new rule must be re-tested on the whole set. No answer added facts that were not in the database result.",
+ "pruning_remark": "Pruning cut the prompt by about 40% and the median Text2Cypher time by about 45% (25.5 s to 14.0 s) with the same accuracy (7/10). The time is spent mostly on reading the prompt, so fewer tokens means a faster answer. The times were measured separately from the test runs: during the pruned test run another program used the same local model, so four answers waited 200-1000 s in the queue; we therefore timed only the Text2Cypher call again, alternating full and pruned for every question (20 calls each). Ollama reuses the start of an identical prompt (prefix cache), which explains why a repeated prompt sometimes took only 5 s; alternating the modes spreads this effect over both. Pruning has a risk: if the question names no node, nothing can be pruned (we then send the full schema), and a question about a relationship the schema no longer shows could fail; in our set no answer changed because of pruning."
+}

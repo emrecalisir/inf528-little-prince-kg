@@ -45,7 +45,7 @@ main{max-width:980px;margin:0 auto;padding:18px 16px 140px}
 .a{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .answer{font-size:16px;line-height:1.5;margin:0 0 10px}
 .badge{display:inline-block;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;margin-right:8px}
-.explicit{background:#e8f0fe;color:#1a56db}.inferred{background:#fde8eb;color:var(--red)}.mixed{background:#fff4d6;color:#8a5a00}.none{background:#f1f2f4;color:var(--muted)}
+.explicit{background:#e8f0fe;color:#1a56db}.inferred{background:#fde8eb;color:var(--red)}.mixed{background:#fff4d6;color:#8a5a00}.none{background:#f1f2f4;color:var(--muted)}.wikidata{background:#e6f6ec;color:#1e7a3c}
 .meta{color:var(--muted);font-size:12px}
 details{margin-top:10px}summary{cursor:pointer;color:var(--muted);font-size:13px}
 pre{background:#0f172a;color:#e2e8f0;padding:10px 12px;border-radius:8px;overflow:auto;font-size:12.5px;white-space:pre-wrap}
@@ -64,7 +64,7 @@ button{background:var(--navy);color:#fff;border:0;border-radius:10px;padding:0 2
 svg text{font-family:inherit}
 </style></head><body>
 <header><span class="star">★</span><div><h1>The Little Prince — GraphRAG chatbot</h1>
-<p>Question → LLM writes Cypher (Text2Cypher) → Neo4j → grounded answer · every answer says whether it is written in the book or inferred by rule R1</p></div></header>
+<p>Question → LLM writes Cypher (Text2Cypher) → Neo4j → grounded answer · every answer says whether it is written in the book, inferred by a rule, or taken from Wikidata</p></div></header>
 <main>
 <div class="chips" id="chips"></div>
 <div id="log"></div>
@@ -76,9 +76,9 @@ const EXAMPLES=["Did the Little Prince meet the King?","Did the Little Prince me
 const chips=document.getElementById('chips'),log=document.getElementById('log'),q=document.getElementById('q'),b=document.getElementById('b');
 EXAMPLES.forEach(t=>{const c=document.createElement('button');c.type='button';c.className='chip';c.textContent=t;c.onclick=()=>ask(t);chips.appendChild(c)});
 const esc=s=>String(s).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
-const LABEL={explicit:'Written in the book',inferred:'Inferred by rule R1',mixed:'Book + rule R1',none:'No rows in the graph'};
-const COL={Inhabitant:'#E9A23B',Planet:'#5DB85D',RealPerson:'#B07CE0',Character:'#4C8BF5',Place:'#A8D5A2'};
-function colorOf(l){for(const k of ['Inhabitant','Planet','RealPerson','Character','Place'])if(l.includes(k))return COL[k];return '#ccc'}
+const LABEL={explicit:'Written in the book',inferred:'Inferred by a rule',mixed:'Book + rule',wikidata:'From Wikidata',none:'No rows in the graph'};
+const COL={Inhabitant:'#E9A23B',Planet:'#5DB85D',RealPerson:'#B07CE0',Character:'#4C8BF5',Place:'#A8D5A2',RealPlace:'#C9B3E8',Work:'#5E5E8A',Organization:'#7F7F9F',Object:'#B8A58C'};
+function colorOf(l){for(const k of ['Inhabitant','Planet','RealPerson','RealPlace','Work','Organization','Object','Character','Place'])if(l.includes(k))return COL[k];return '#ccc'}
 function shortName(n){return n.replace(/^The /,'').replace('Planet of the ','Planet: ').replace('Antoine de Saint-Exupery','Saint-Exupéry').replace('Consuelo de Saint-Exupery','Consuelo').replace('Silvia Hamilton Reinhardt','S. H. Reinhardt')}
 function drawGraph(g){if(!g||!g.nodes||!g.nodes.length)return '';
  const W=880,H=g.nodes.length>8?440:360,R=34,deg={};g.nodes.forEach(n=>deg[n.name]=0);g.edges.forEach(e=>{deg[e.a]=(deg[e.a]||0)+1;deg[e.b]=(deg[e.b]||0)+1});
@@ -90,16 +90,16 @@ function drawGraph(g){if(!g||!g.nodes||!g.nodes.length)return '';
  let s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#8A8F99"/></marker><marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#D7263D"/></marker></defs>';
  const pairs={};g.edges.forEach(e=>{const k=e.a+'|'+e.b;(pairs[k]=pairs[k]||[]).push(e)});
  Object.values(pairs).forEach(es=>{const e=es[0],[x1,y1]=pos[e.a],[x2,y2]=pos[e.b];if(x1===undefined)return;const d=Math.hypot(x2-x1,y2-y1)||1,ux=(x2-x1)/d,uy=(y2-y1)/d;
-  const inf=es.some(x=>x.inferred),c=inf?'#D7263D':'#8A8F99';const rev=pairs[e.b+'|'+e.a]?9:0,px=-uy*rev,py=ux*rev;
+  const inf=es.some(x=>x.inferred),wd=es.some(x=>x.source==='wikidata'),c=inf?'#D7263D':wd?'#1e7a3c':'#8A8F99';const rev=pairs[e.b+'|'+e.a]?9:0,px=-uy*rev,py=ux*rev;
   const sx=x1+ux*R+px,sy=y1+uy*R+py,ex=x2-ux*(R+4)+px,ey=y2-uy*(R+4)+py;
-  s+='<line x1="'+sx+'" y1="'+sy+'" x2="'+ex+'" y2="'+ey+'" stroke="'+c+'" stroke-width="'+(inf?3:1.6)+'"'+(inf?' stroke-dasharray="7 5"':'')+' marker-end="url(#'+(inf?'ai':'ar')+')"/>';
-  const lab=es.map(x=>x.t+(x.inferred?' (inferred)':'')).join(' · '),mx=(sx+ex)/2+px*1.6,my=(sy+ey)/2+py*1.6,w=lab.length*6.4+10;
+  s+='<line x1="'+sx+'" y1="'+sy+'" x2="'+ex+'" y2="'+ey+'" stroke="'+c+'" stroke-width="'+(inf?3:1.6)+'"'+(inf?' stroke-dasharray="7 5"':wd?' stroke-dasharray="2 4"':'')+' marker-end="url(#'+(inf?'ai':'ar')+')"/>';
+  const lab=es.map(x=>x.t+(x.inferred?' (inferred)':x.source==='wikidata'?' (Wikidata)':'')).join(' · '),mx=sx+(ex-sx)*0.38+px*1.6,my=sy+(ey-sy)*0.38+py*1.6,w=lab.length*6.4+10;
   s+='<rect x="'+(mx-w/2)+'" y="'+(my-9)+'" width="'+w+'" height="17" rx="4" fill="white" opacity="0.92"/><text x="'+mx+'" y="'+(my+4)+'" font-size="11" text-anchor="middle" fill="'+c+'"'+(inf?' font-weight="700"':'')+'>'+esc(lab)+'</text>'});
  ns.forEach(n=>{const [x,y]=pos[n.name];const c=colorOf(n.labels);const words=shortName(n.name).split(' ');
   s+='<circle cx="'+x+'" cy="'+y+'" r="'+R+'" fill="'+c+'" stroke="white" stroke-width="2"/>';
   const lines=[];let cur='';words.forEach(w=>{if((cur+' '+w).trim().length>10){if(cur)lines.push(cur);cur=w}else cur=(cur+' '+w).trim()});if(cur)lines.push(cur);
   const longest=Math.max(...lines.map(l=>l.length));const fs=Math.min(10.5,(2*R-8)/(longest*0.58));
-  lines.forEach((l,i)=>{s+='<text x="'+x+'" y="'+(y+fs*0.38+(i-(lines.length-1)/2)*(fs+1.5))+'" font-size="'+fs.toFixed(1)+'" font-weight="700" text-anchor="middle" fill="'+(c==='#A8D5A2'?'#1F2A44':'#fff')+'">'+esc(l)+'</text>'});
+  lines.forEach((l,i)=>{s+='<text x="'+x+'" y="'+(y+fs*0.38+(i-(lines.length-1)/2)*(fs+1.5))+'" font-size="'+fs.toFixed(1)+'" font-weight="700" text-anchor="middle" fill="'+(['#A8D5A2','#C9B3E8'].includes(c)?'#1F2A44':'#fff')+'">'+esc(l)+'</text>'});
   (n.props||[]).slice(0,3).forEach((p,i)=>{s+='<text x="'+x+'" y="'+(y+R+14+i*13)+'" font-size="10.5" text-anchor="middle" fill="#475569">'+esc(p.replace(/_/g,' '))+'</text>'})});
  return '<div class="graphbox"><div class="cap">The part of the graph behind this answer · '+g.nodes.length+(g.nodes.length===1?' node, ':' nodes, ')+g.edges.length+(g.edges.length===1?' relationship':' relationships')+'</div>'+s+'</svg></div>'}
 function table(rows){if(!rows.length)return '<p class="meta">(no rows)</p>';const k=Object.keys(rows[0]);
@@ -118,7 +118,7 @@ async function ask(text){text=(text||q.value).trim();if(!text)return;q.value='';
   (L.ambiguous||[]).forEach(x=>{link+='<span class="step">❓ '+esc(x[0])+': '+x[1].map(c=>esc(c[0])+' '+c[1]).join(' · ')+'</span>'});
   if(link)link='<div class="steps">'+link+'</div>';
   if(!d.attempts.length){box.innerHTML='<p class="answer">'+ans+'</p>'+link+'<span class="badge mixed">Clarification · entity linking</span><span class="meta">no query was run · '+((performance.now()-t0)/1000).toFixed(1)+' s</span>';return}
-  box.innerHTML='<p class="answer">'+ans+'</p>'+link+'<span class="badge '+d.provenance+'">'+LABEL[d.provenance]+'</span><span class="meta">'+esc(src.replace('Source: ',''))+'</span>'+steps
+  box.innerHTML='<p class="answer">'+ans+'</p>'+link+d.provenance.split('+').map(p=>'<span class="badge '+p+'">'+LABEL[p]+'</span>').join(' ')+'<span class="meta">'+esc(src.replace('Source: ',''))+'</span>'+steps
    +drawGraph(d.subgraph)+'<details open><summary>Cypher written by the LLM</summary>'+att+'</details><details><summary>Raw result from Neo4j ('+d.result.length+' rows)</summary>'+table(d.result)+'</details>';
  }catch(e){box.innerHTML='<pre class="err">'+esc(e)+'</pre>'}finally{clearInterval(tick);b.disabled=false;q.focus()}}
 document.getElementById('f').onsubmit=e=>{e.preventDefault();ask()};q.focus();
@@ -172,7 +172,7 @@ class Handler(BaseHTTPRequestHandler):
                 turn = BOT.ask(question.strip())
             out = {"question": turn.question, "answer": turn.answer, "cypher": turn.cypher,
                    "attempts": [{"cypher": c, "error": e} for c, e in turn.attempts],
-                   "result": turn.result, "provenance": provenance(turn.result) if turn.cypher else "none",
+                   "result": turn.result, "provenance": provenance(turn.result, turn.cypher) if turn.cypher else "none",
                    "seconds": round(time.time() - t0, 1),
                    "timings": {k: round(v, 1) for k, v in turn.timings.items()},
                    "linking": turn.linking,

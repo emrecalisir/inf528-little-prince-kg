@@ -1,0 +1,942 @@
+{
+ "Q3525034": {
+  "description": "Canadian philosopher (1934-2026)",
+  "props": {
+   "P19": [
+    [
+     "Leuven",
+     "Q118958"
+    ]
+   ],
+   "P20": [
+    [
+     "Saint-Sacrement Hospital",
+     "Q24931670"
+    ]
+   ],
+   "P27": [
+    [
+     "Canada",
+     "Q16"
+    ],
+    [
+     "Belgium",
+     "Q31"
+    ]
+   ],
+   "P31": [
+    [
+     "human",
+     "Q5"
+    ]
+   ],
+   "P106": [
+    [
+     "writer",
+     "Q36180"
+    ],
+    [
+     "university teacher",
+     "Q1622272"
+    ],
+    [
+     "philosopher",
+     "Q4964182"
+    ]
+   ],
+   "P569": [
+    [
+     "1934-03-26",
+     null
+    ]
+   ],
+   "P570": [
+    [
+     "2026-02-16",
+     null
+    ]
+   ]
+  }
+ },
+ "Q5407685": {
+  "description": "American book publisher",
+  "props": {
+   "P19": [
+    [
+     "New York City",
+     "Q60"
+    ]
+   ],
+   "P27": [
+    [
+     "United States",
+     "Q30"
+    ]
+   ],
+   "P31": [
+    [
+     "human",
+     "Q5"
+    ]
+   ],
+   "P106": [
+    [
+     "editor",
+     "Q1607826"
+    ]
+   ],
+   "P569": [
+    [
+     "1902-03-31",
+     null
+    ]
+   ],
+   "P570": [
+    [
+     "1968-03-20",
+     null
+    ]
+   ]
+  }
+ },
+ "Q58185387": {
+  "description": "character from Saint-Exupéry's The Little Prince",
+  "props": {
+   "P31": [
+    [
+     "extraterrestrials in fiction",
+     "Q1307329"
+    ],
+    [
+     "literary character",
+     "Q3658341"
+    ],
+    [
+     "fictional humanoid",
+     "Q28020127"
+    ]
+   ]
+  }
+ },
+ "Q58185595": {
+  "description": "character from Saint-Exupéry's The Little Prince",
+  "props": {
+   "P31": [
+    [
+     "fictional plant",
+     "Q3244549"
+    ],
+    [
+     "literary character",
+     "Q3658341"
+    ],
+    [
+     "anthropomorphic character",
+     "Q27921916"
+    ]
+   ]
+  }
+ },
+ "Q117788344": {
+  "description": "son of Charles Lindbergh",
+  "props": {
+   "P19": [
+    [
+     "London",
+     "Q84"
+    ]
+   ],
+   "P27": [
+    [
+     "United Kingdom",
+     "Q145"
+    ]
+   ],
+   "P31": [
+    [
+     "human",
+     "Q5"
+    ]
+   ],
+   "P569": [
+    [
+     "1937-05-12",
+     null
+    ]
+   ]
+  }
+ },
+ "Q445703": {
+  "description": "Salvadoran-French writer and artist (1901-1979)",
+  "props": {
+   "P19": [
+    [
+     "Armenia",
+     "Q682015"
+    ]
+   ],
+   "P20": [
+    [
+     "Grasse",
+     "Q173705"
+    ]
+   ],
+   "P27": [
+    [
+     "El Salvador",
+     "Q792"
+    ]
+   ],
+   "P31": [
+    [
+     "human",
+     "Q5"
+    ]
+   ],
+   "P106": [
+    [
+     "writer",
+     "Q36180"
+    ],
+    [
+     "painter",
+     "Q1028181"
+    ],
+    [
+     "sculptor",
+     "Q1281618"
+    ],
+    [
+     "journalist",
+     "Q1930187"
+    ]
+   ],
+   "P569": [
+    [
+     "1901-04-10",
+     null
+    ]
+   ],
+   "P570": [
+    [
+     "1979-05-28",
+     null
+    ]
+   ]
+  }
+ },
+ "Q733174": {
+  "description": "French writer (1878–1955)",
+  "props": {
+   "P19": [
+    [
+     "Remiremont",
+     "Q504853"
+    ]
+   ],
+   "P20": [
+    [
+     "Paris",
+     "Q90"
+    ]
+   ],
+   "P27": [
+    [
+     "France",
+     "Q142"
+    ]
+   ],
+   "P31": [
+    [
+     "human",
+     "Q5"
+    ]
+   ],
+   "P106": [
+    [
+     "screenwriter",
+     "Q28389"
+    ],
+    [
+     "writer",
+     "Q36180"
+    ],
+    [
+     "translator",
+     "Q333634"
+    ],
+    [
+     "journalist",
+     "Q1930187"
+    ],
+    [
+     "art critic",
+     "Q4164507"
+    ],
+    [
+     "literary critic",
+     "Q4263842"
+    ],
+    [
+     "novelist",
+     "Q6625963"
+    ],
+    [
+     "essayist",
+     "Q11774202"
+    ],
+    [
+     "pacifist",
+     "Q16003550"
+    ]
+   ],
+   "P569": [
+    [
+     "1878-02-16",
+     null
+    ]
+   ],
+   "P570": [
+    [
+     "1955-12-13",
+     null
+    ]
+   ]
+  }
+ },
+ "Q750425": {
+  "description": "commune in Jura, France",
+  "props": {
+   "P17": [
+    [
+     "France",
+     "Q142"
+    ]
+   ],
+   "P31": [
+    [
+     "commune of France",
+     "Q484170"
+    ]
+   ],
+   "P1082": [
+    [
+     "2349",
+     null
+    ]
+   ],
+   "P2046": [
+    [
+     "11.65",
+     null
+    ]
+   ]
+  }
+ },
+ "Q2908": {
+  "description": "French writer and aviator (1900–1944)",
+  "props": {
+   "P19": [
+    [
+     "Lyon",
+     "Q456"
+    ],
+    [
+     "2nd arrondissement of Lyon",
+     "Q3344"
+    ]
+   ],
+   "P20": [
+    [
+     "île de Riou",
+     "Q3593407"
+    ]
+   ],
+   "P27": [
+    [
+     "France",
+     "Q142"
+    ]
+   ],
+   "P31": [
+    [
+     "human",
+     "Q5"
+    ]
+   ],
+   "P106": [
+    [
+     "writer",
+     "Q36180"
+    ],
+    [
+     "poet",
+     "Q49757"
+    ],
+    [
+     "inventor",
+     "Q205375"
+    ],
+    [
+     "illustrator",
+     "Q644687"
+    ],
+    [
+     "journalist",
+     "Q1930187"
+    ],
+    [
+     "aircraft pilot",
+     "Q2095549"
+    ],
+    [
+     "children's writer",
+     "Q4853732"
+    ],
+    [
+     "philosopher",
+     "Q4964182"
+    ],
+    [
+     "novelist",
+     "Q6625963"
+    ],
+    [
+     "essayist",
+     "Q11774202"
+    ]
+   ],
+   "P569": [
+    [
+     "1900-06-29",
+     null
+    ]
+   ],
+   "P570": [
+    [
+     "1944-07-31",
+     null
+    ]
+   ]
+  }
+ },
+ "Q6583": {
+  "description": "desert on the African continent",
+  "props": {
+   "P17": [
+    [
+     "Egypt",
+     "Q79"
+    ],
+    [
+     "Algeria",
+     "Q262"
+    ],
+    [
+     "Chad",
+     "Q657"
+    ],
+    [
+     "Mali",
+     "Q912"
+    ],
+    [
+     "Tunisia",
+     "Q948"
+    ],
+    [
+     "Mauritania",
+     "Q1025"
+    ],
+    [
+     "Morocco",
+     "Q1028"
+    ],
+    [
+     "Niger",
+     "Q1032"
+    ],
+    [
+     "Sudan",
+     "Q1049"
+    ]
+   ],
+   "P31": [
+    [
+     "desert",
+     "Q8514"
+    ]
+   ],
+   "P2046": [
+    [
+     "9200000",
+     null
+    ]
+   ]
+  }
+ },
+ "Q1478423": {
+  "description": "library and museum in New York, New York",
+  "props": {
+   "P17": [
+    [
+     "United States",
+     "Q30"
+    ]
+   ],
+   "P31": [
+    [
+     "library",
+     "Q7075"
+    ],
+    [
+     "museum",
+     "Q33506"
+    ],
+    [
+     "nonprofit organization",
+     "Q163740"
+    ],
+    [
+     "rare book library",
+     "Q44234152"
+    ]
+   ],
+   "P571": [
+    [
+     "1924-01-01",
+     null
+    ]
+   ]
+  }
+ },
+ "Q2147178": {
+  "description": "publishing company in New York",
+  "props": {
+   "P17": [
+    [
+     "United States",
+     "Q30"
+    ]
+   ],
+   "P31": [
+    [
+     "publishing house",
+     "Q2085381"
+    ]
+   ],
+   "P571": [
+    [
+     "1933-01-01",
+     null
+    ]
+   ]
+  }
+ },
+ "Q2877600": {
+  "description": "fictional asteroid",
+  "props": {
+   "P31": [
+    [
+     "fictional asteroid",
+     "Q1659605"
+    ]
+   ],
+   "P1082": [
+    [
+     "1",
+     null
+    ]
+   ]
+  }
+ },
+ "Q2958855": {
+  "description": "Canadian philosopher",
+  "props": {
+   "P19": [
+    [
+     "Torhout",
+     "Q270633"
+    ]
+   ],
+   "P20": [
+    [
+     "Rome",
+     "Q220"
+    ]
+   ],
+   "P27": [
+    [
+     "Belgium",
+     "Q31"
+    ]
+   ],
+   "P31": [
+    [
+     "human",
+     "Q5"
+    ]
+   ],
+   "P106": [
+    [
+     "theologian",
+     "Q1234713"
+    ],
+    [
+     "university teacher",
+     "Q1622272"
+    ],
+    [
+     "philosopher",
+     "Q4964182"
+    ]
+   ],
+   "P569": [
+    [
+     "1906-07-29",
+     null
+    ]
+   ],
+   "P570": [
+    [
+     "1965-02-13",
+     null
+    ]
+   ]
+  }
+ },
+ "Q3237012": {
+  "description": "essay by Antoine de Saint-Exupéry",
+  "props": {
+   "P31": [
+    [
+     "written work",
+     "Q47461344"
+    ]
+   ],
+   "P407": [
+    [
+     "French",
+     "Q150"
+    ]
+   ],
+   "P577": [
+    [
+     "1944-01-01",
+     null
+    ]
+   ]
+  }
+ },
+ "Q3459881": {
+  "description": "village in Suffolk County, New York, United States",
+  "props": {
+   "P17": [
+    [
+     "United States",
+     "Q30"
+    ]
+   ],
+   "P31": [
+    [
+     "village in the United States",
+     "Q751708"
+    ],
+    [
+     "village of New York",
+     "Q55237813"
+    ]
+   ],
+   "P1082": [
+    [
+     "592",
+     null
+    ]
+   ],
+   "P2046": [
+    [
+     "16.797634",
+     null
+    ],
+    [
+     "16.797974",
+     null
+    ]
+   ]
+  }
+ },
+ "Q2": {
+  "description": "third planet from the Sun in the Solar System",
+  "props": {
+   "P31": [
+    [
+     "inner planet of the Solar System",
+     "Q3504248"
+    ]
+   ],
+   "P571": [
+    [
+     "-454000000",
+     null
+    ]
+   ],
+   "P1082": [
+    [
+     "8117059282",
+     null
+    ]
+   ],
+   "P2046": [
+    [
+     "510072000",
+     null
+    ]
+   ]
+  }
+ },
+ "Q1618": {
+  "description": "American aviator, author, inventor, explorer, and social activist (1902–1974)",
+  "props": {
+   "P19": [
+    [
+     "Detroit",
+     "Q12439"
+    ]
+   ],
+   "P20": [
+    [
+     "Kīpahulu",
+     "Q6414604"
+    ]
+   ],
+   "P27": [
+    [
+     "United States",
+     "Q30"
+    ]
+   ],
+   "P31": [
+    [
+     "human",
+     "Q5"
+    ]
+   ],
+   "P106": [
+    [
+     "writer",
+     "Q36180"
+    ],
+    [
+     "engineer",
+     "Q81096"
+    ],
+    [
+     "inventor",
+     "Q205375"
+    ],
+    [
+     "fighter pilot",
+     "Q618694"
+    ],
+    [
+     "aircraft pilot",
+     "Q2095549"
+    ],
+    [
+     "peace activist",
+     "Q16323111"
+    ],
+    [
+     "autobiographer",
+     "Q18814623"
+    ],
+    [
+     "diarist",
+     "Q18939491"
+    ],
+    [
+     "air force officer",
+     "Q19934710"
+    ],
+    [
+     "Flieger",
+     "Q104787833"
+    ],
+    [
+     "aviation writer",
+     "Q124153083"
+    ]
+   ],
+   "P569": [
+    [
+     "1902-02-04",
+     null
+    ]
+   ],
+   "P570": [
+    [
+     "1974-08-26",
+     null
+    ]
+   ]
+  }
+ },
+ "Q2145": {
+  "description": "capital city of the province of Quebec, Canada",
+  "props": {
+   "P17": [
+    [
+     "Canada",
+     "Q16"
+    ]
+   ],
+   "P31": [
+    [
+     "big city",
+     "Q1549591"
+    ],
+    [
+     "city or town of Quebec",
+     "Q27676416"
+    ],
+    [
+     "territory outside RCM in Quebec",
+     "Q104782082"
+    ]
+   ],
+   "P571": [
+    [
+     "1608-07-03",
+     null
+    ]
+   ],
+   "P1082": [
+    [
+     "574482",
+     null
+    ]
+   ],
+   "P2046": [
+    [
+     "485.18",
+     null
+    ]
+   ]
+  }
+ },
+ "Q60": {
+  "description": "most populous city in the United States",
+  "props": {
+   "P17": [
+    [
+     "United States",
+     "Q30"
+    ]
+   ],
+   "P31": [
+    [
+     "city",
+     "Q515"
+    ],
+    [
+     "megacity",
+     "Q174844"
+    ],
+    [
+     "metropolis",
+     "Q200250"
+    ],
+    [
+     "global city",
+     "Q208511"
+    ],
+    [
+     "city in the United States",
+     "Q1093829"
+    ],
+    [
+     "big city",
+     "Q1549591"
+    ],
+    [
+     "port city",
+     "Q2264924"
+    ],
+    [
+     "city in the state of New York",
+     "Q15063611"
+    ],
+    [
+     "largest city",
+     "Q51929311"
+    ]
+   ],
+   "P571": [
+    [
+     "1624-01-01",
+     null
+    ]
+   ],
+   "P1082": [
+    [
+     "8804190",
+     null
+    ]
+   ],
+   "P2046": [
+    [
+     "1213.369839",
+     null
+    ]
+   ]
+  }
+ },
+ "Q25338": {
+  "description": "novel by Antoine de Saint-Exupéry (1943)",
+  "props": {
+   "P31": [
+    [
+     "literary work",
+     "Q7725634"
+    ]
+   ],
+   "P407": [
+    [
+     "French",
+     "Q150"
+    ]
+   ],
+   "P495": [
+    [
+     "United States",
+     "Q30"
+    ],
+    [
+     "France",
+     "Q142"
+    ]
+   ],
+   "P577": [
+    [
+     "1943-04-01",
+     null
+    ],
+    [
+     "1943-04-06",
+     null
+    ]
+   ]
+  }
+ },
+ "Q157991": {
+  "description": "genus of plants",
+  "props": {
+   "P31": [
+    [
+     "taxon",
+     "Q16521"
+    ]
+   ]
+  }
+ }
+}

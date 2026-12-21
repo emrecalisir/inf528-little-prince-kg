@@ -1,0 +1,422 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>INF528 Final Project - The Little Prince</title>
+<style>
+@page { size: A4; margin: 16mm 16mm 15mm 16mm; }
+body { font-family: 'Times New Roman', Times, serif; font-size: 11pt; line-height: 1.3; color: #111; }
+h1 { font-size: 15pt; text-align: center; margin: 0 0 2px; }
+.sub { text-align: center; font-size: 10pt; margin-bottom: 8px; }
+h2 { font-size: 11.5pt; margin: 9px 0 3px; page-break-after: avoid; }
+h3 { font-size: 10.4pt; margin: 6px 0 2px; }
+p { margin: 2px 0 4px; text-align: justify; }
+pre { font-family: Menlo, Consolas, monospace; font-size: 7.3pt; background: #f4f4f4; padding: 3px 6px;
+       white-space: pre-wrap; margin: 3px 0; border-left: 2px solid #999; }
+table { border-collapse: collapse; width: 100%; font-size: 8.5pt; margin: 3px 0; }
+td, th { border: 1px solid #aaa; padding: 1.5px 4px; vertical-align: top; text-align: left; }
+th { background: #e9e9e9; }
+.small { font-size: 8.3pt; }
+.test { border: 1px solid #ccc; padding: 3px 6px; margin: 4px 0; page-break-inside: avoid; }
+.fig { text-align: center; margin: 3px 0; } .fig img { width: 100%; }
+.cap { font-size: 8.4pt; text-align: center; margin-top: 0; }
+.pb { page-break-before: always; }
+ul { margin: 2px 0 4px 18px; padding: 0; } li { margin: 1px 0; }
+</style></head><body>
+
+<h1>Scaling the Knowledge Graph: a Full-Scale GraphRAG System<br>for <i>The Little Prince</i></h1>
+<div class="sub">INF 528 Advanced Topics in Computer Engineering, Final Project (topic 7, one-person team)<br>
+Emre Çalışır (26421004), Galatasaray University, December 2026 · code: <code>https://github.com/emrecalisir/inf528-little-prince-kg</code> (folder <code>final/</code>)</div>
+
+<h2>1. From Assignment 4 to a full-scale graph</h2>
+<p>Assignment 4 built a small Knowledge Graph (KG) for Saint-Exupéry's <i>The Little Prince</i> with the formula
+<i>LPG + Ontology + Inference = Knowledge Graph</i> and a Text2Cypher chatbot on top of it. The final project keeps the
+same topic and architecture (LPG → Ontology/Inference → GraphRAG chatbot → Evaluation → Performance optimization) and scales
+it to the whole story and to the story of how the book was written. The source text grew from about five pages
+(Plot and Inspirations sections) to the whole English Wikipedia article (about 11,000 words: Plot, Inspirations,
+Background, Manuscript and Dedication). Although the one-person requirements are 25 nodes / 40 relationships, one rule,
+8 test questions and indexing only, we built the graph at the three-person scale and also did the optional Wikidata
+enrichment and schema pruning.</p>
+<p>The graph is still written by hand as Cypher <code>CREATE</code> statements (<code>final/cypher/01_lpg_full.cypher</code>);
+no downloaded graph is used. It has <b>61 nodes</b> and <b>101 relationships</b> of 44 types
+(Assignment 4: 29 nodes, 43 relationships, 13 types). New parts of the story are the narrator's drawings (the boa
+constrictor, the crate with the sheep), the prince's care for the rose (the glass globe and the screen), the volcanoes and
+baobabs of B-612, the lamp post and the stars; new real-world parts are the people behind the book (Léon Werth, to whom it is
+dedicated; Elizabeth and Eugene Reynal of the publisher Reynal &amp; Hitchcock; Thomas De Koninck and Land Lindbergh, who are
+thought to have inspired the prince), the places where it was written (New York City, Asharoken, Quebec) and the original
+manuscript, now at the Morgan Library &amp; Museum. Every node carries the labels of its class and of the parent classes
+(e.g. <code>:Place:Planet:Asteroid</code>), so it can be matched to the ontology. (The course repository
+<code>turhansultan/INF528</code> had no commits on 21 December 2026 and GitHub refuses to fork an empty repository, so the
+Pull Request could not be opened yet; see <code>final/PULL_REQUEST.md</code>.)</p>
+
+<div class="fig"><img src="full_graph.png"></div>
+<p class="cap">Figure 1. The final KG: 61 hand-written nodes plus 16 places added from Wikidata. Colours are
+classes; red dashed edges were inferred by the rules, green dotted edges come from Wikidata.</p>
+
+<h2>2. Ontology and chained inference</h2>
+<p>We kept the RDFS/Turtle approach of Assignment 4 (rdflib + rdflib-neo4j) and scaled it up
+(<code>final/ontology/build_ontology.py</code> → <code>little_prince_full.ttl</code>, 292 triples). The ontology has
+<b>16 classes on three levels</b>: Character (Inhabitant, Animal, Flower), Place (Planet → Asteroid, EarthPlace),
+Object (Drawing, Artifact, NaturalFeature), RealPerson, RealPlace, Work and Organization; and <b>48 properties</b>, each with an
+<code>rdfs:domain</code> and <code>rdfs:range</code> (domain = the class a relationship may start from, range = the class it may
+point to; e.g. <code>WROTE</code>: RealPerson → Work). After loading, each node is linked to its most specific class with
+<code>INSTANCE_OF</code>, and a Cypher check compares every relationship with the domain and range of its type, following
+<code>subClassOf</code> upwards. All 119 explicit and Wikidata relationships passed with <b>0 violations</b>.</p>
+<p>Three chained rules run in Cypher (<code>final/cypher/04_inference_rules.cypher</code>); each creates relationships with
+<code>inferred: true</code>, the rule text and, where useful, <code>via</code>:</p>
+<ul>
+<li><b>R2 (transitive):</b> LOCATED_ON(a,b) ∧ LOCATED_ON(b,c) ⇒ LOCATED_ON(a,c). The Well is in the Sahara, the Sahara is on
+Earth, so the Well is on Earth (1 new relationship).</li>
+<li><b>R3 (uses R2):</b> VISITED(c,x) ∧ LOCATED_ON(x,y) ⇒ VISITED(c,y). The text says the prince and the narrator were at the
+well, not that they were in the Sahara, so their Sahara (and the narrator's Earth) visits are inferred (3 new relationships).</li>
+<li><b>R1 (Assignment 4, uses R3):</b> VISITED(c,p) ∧ LIVES_ON(i,p) ∧ Inhabitant(i) ⇒ MET(c,i) (6 new MET relationships).
+It is limited to the class Inhabitant because each of the six small planets has a single adult; visiting Earth does not mean
+meeting everyone on it.</li>
+</ul>
+<p>The rules created 10 relationships in total (the one-person requirement is a single rule).</p>
+
+<h2>3. External knowledge: Wikidata enrichment</h2>
+<p><b>Entity linking.</b> We linked 22 major nodes to Wikidata items (table in Appendix A). Candidates came from the
+Wikidata search API (<code>wbsearchentities</code>); the prince and the rose are not found by name, so we found them with a
+SPARQL query for items that are <i>present in work</i> (P1441) <i>The Little Prince</i> (Q25338). Ambiguities were resolved by
+the description and by facts in our text: "The Little Prince" matches a novel, two films, an opera and a TV series (we took the
+1943 novel); "Saint-Amour" matches five places (the text says Werth's village is in the Jura); "Quebec" can be the province or
+the city (the De Koninck family lived in Quebec City); Thomas De Koninck's birth year (1934) fits "eight years old in 1942".
+Two nodes have no Wikidata item (Silvia Hamilton Reinhardt, Elizabeth Reynal) and stayed unlinked.</p>
+<p><b>Retrieval and integration.</b> <code>final/wikidata/enrich.py</code> sends one query to the SPARQL endpoint for all
+QIDs and writes <code>05_wikidata_enrichment.cypher</code>. Every linked node gets <code>wikidata_id</code> and at least two more
+properties (e.g. <code>birth_date</code>, <code>death_date</code>, <code>citizenship</code>, <code>publication_date</code>,
+<code>area_km2</code>, <code>description_wd</code>). Places of birth and death and countries become
+<b>18 relationships with <code>source: "wikidata"</code></b> (BORN_IN, DIED_IN, COUNTRY) to 16 new
+<code>RealPlace</code> nodes, e.g. Saint-Exupéry –BORN_IN→ Lyon. Two problems needed care: Wikidata gives Earth's mass in
+another unit and its age as a negative year, so we left those out; and a place already in the graph (New York City, birthplace
+of Eugene Reynal) is matched by its QID instead of being created twice. The graph now has three provenance types:
+hand-built (explicit), rule-made (<code>inferred: true</code>) and external (<code>source: "wikidata"</code>).</p>
+
+<h2>4. The extended GraphRAG chatbot</h2>
+<p>The chatbot keeps the Text2Cypher flow of Assignment 4: question → LLM writes Cypher → Neo4j → LLM writes an answer that
+uses only the returned rows. The LLM is <code>qwen3:8b</code>, run locally with Ollama (temperature 0); the code also supports
+the Anthropic API or pasting prompts into any chat interface, and contains no API key. Changes for the large graph:</p>
+<ul>
+<li><b>Three provenance types.</b> The schema tells the LLM which properties and relationships come from Wikidata. The source line
+of each answer is computed in code from the result (explicit / inferred / Wikidata, or a mix), not left to the LLM, and the LLM
+is asked to say when information comes from Wikidata.</li>
+<li><b>Longer paths.</b> The path template searches up to 6 hops and ignores <code>INSTANCE_OF</code> edges, so 4-5-hop answers
+are found (e.g. Elizabeth Reynal → Saint-Exupéry → Narrator ← Little Prince → Lamplighter).</li>
+<li><b>Entity linking</b> before Text2Cypher: names in the question are matched to node names; a clear typo is corrected
+("Geografer" → The Geographer), an unclear name gets a "did you mean ...?" answer without calling the LLM.</li>
+<li><b>Browser interface</b> (<code>chatbot/web_app.py</code>, local only): per-step times, the provenance badges and a drawing of
+the subgraph behind each answer.</li>
+</ul>
+<div class="fig"><img src="chatbot_wikidata.png" style="width:78%"></div>
+<p class="cap">Figure 2. A live answer that needs Wikidata (test question Q10). The badge and the source line say that the facts come
+from Wikidata; the step times show that almost all of the 37.6 s is spent by the LLM, the Neo4j query takes about 0 s; below, the
+subgraph behind the answer with the Wikidata edges dotted in green.</p>
+
+<h2>5. Quantitative evaluation</h2>
+<p>We wrote 10 test questions with our own gold answers, two per question type (entity information, relationship,
+path-finding, listing, comparison); two of them need Wikidata, two need inferred relationships and two need 4-hop paths
+(Appendix B). Each answer was graded by hand against the gold answer: correct only if every fact in the gold answer is there and
+nothing wrong is added. <b>Accuracy: 7/10 = 70%</b> with the full schema and
+<b>7/10 = 70%</b> with the pruned schema (Section 6), after one round of fixes
+(round 1: 5/10 and 6/10).
+9/10 queries ran on the first try with the full schema (9/10 pruned).</p>
+<table><tr><th>#</th><th>Type</th><th>Question</th><th>Full</th><th>Pruned</th><th>Cause of the error / remark</th></tr>
+<tr><td>Q1</td><td>Entity information</td><td>Who is the Lamplighter and what is special about his planet?</td><td>✘</td><td>✘</td><td>Incorrect Cypher: after the new &#x27;also return X.description&#x27; rule the model wrote a pattern expression in RETURN; Neo4j rejected it twice, so no answer (round 1 ran but left out the description).</td></tr><tr><td>Q2</td><td>Entity information (Wikidata)</td><td>When and where was Antoine de Saint-Exupery born?</td><td>✔</td><td>✔</td><td>Correct; says the information comes from Wikidata.</td></tr><tr><td>Q3</td><td>Relationship (inferred, R1)</td><td>Did the Little Prince meet the King?</td><td>✔</td><td>✔</td><td>Correct; inferred by R1 (the model&#x27;s paraphrase of the rule is loose).</td></tr><tr><td>Q4</td><td>Relationship (chained rules R2+R3)</td><td>Did the Little Prince visit the Sahara Desert?</td><td>✔</td><td>✔</td><td>Correct; inferred by R3 via The Well.</td></tr><tr><td>Q5</td><td>Path-finding (4 hops)</td><td>How is Elizabeth Reynal connected to the Lamplighter?</td><td>✔</td><td>✔</td><td>Correct 4-hop path; source line: partly book, partly rule.</td></tr><tr><td>Q6</td><td>Path-finding (4 hops)</td><td>How is Leon Werth connected to the Geographer?</td><td>✘</td><td>✘</td><td>Path correct, but the LLM wrote &#x27;based on relationships explicitly stated in the book&#x27;, although Narrator -VISITED-&gt; Earth is inferred (the source line is right): LLM hallucination about provenance.</td></tr><tr><td>Q7</td><td>Listing</td><td>Which planets did the Little Prince visit, in order?</td><td>✔</td><td>✔</td><td>Correct order 1-7.</td></tr><tr><td>Q8</td><td>Listing</td><td>Which drawings did the narrator make and what does each one show?</td><td>✘</td><td>✘</td><td>Incorrect Cypher: the question says &#x27;make&#x27;, so the model used MADE (prince -&gt; artifacts) instead of DREW; empty result.</td></tr><tr><td>Q9</td><td>Comparison</td><td>Who has more relationships in the graph, the Fox or the Snake?</td><td>✔</td><td>✔</td><td>Correct: Fox 5, Snake 3.</td></tr><tr><td>Q10</td><td>Comparison (Wikidata)</td><td>Who was born earlier, Antoine de Saint-Exupery or Consuelo de Saint-Exupery?</td><td>✔</td><td>✔</td><td>Correct, with both dates; says Wikidata.</td></tr></table>
+<p><b>Error analysis.</b> Round 1 (before fixes, kept in results/eval_*_round1.*) scored 5/10 (full) and 6/10 (pruned). Three of the errors were in our own code, not in the LLM: (1) the typo checker took the word &#x27;born&#x27; for a misspelt name and asked &#x27;did you mean ...?&#x27; instead of running the query (found in a first partial run; now only capitalised words are questioned); (2) path answers lost the inferred flag of their steps, so the source line said &#x27;book&#x27; for paths that use inferred MET or VISITED relationships (the path template now returns inferred and source per step); (3) Wikidata values returned under another column name (antoine_birth) were not recognised (provenance now also reads the Cypher query). After these fixes the score is 7/10 with both schemas. The three remaining errors are one LLM hallucination (Q6: the answer text calls an inferred step &#x27;explicit&#x27;) and two incorrect Cypher queries: Q8 picks the relationship by the question&#x27;s verb (&#x27;make&#x27; -&gt; MADE instead of DREW), and Q1 broke because a prompt rule we added for it (&#x27;also return X.description&#x27;) led the model to write invalid Cypher, a reminder that each new rule must be re-tested on the whole set. No answer added facts that were not in the database result.</p>
+
+<h2>6. Performance optimization</h2>
+<h3>6.1 Indexing</h3>
+<p>We created range indexes on <code>name</code> for the seven most queried labels (Character, Place, RealPerson, RealPlace,
+Work, Object, Organization) and compared six typical chatbot queries with <code>PROFILE</code> (db hits = how many times the
+engine touched the store; plan operators) and the median of 200 runs, before and after
+(<code>final/scripts/index_benchmark.py</code>).</p>
+<table><tr><th>Query</th><th>Before: operator</th><th>db hits</th><th>ms</th><th>After: operator</th><th>db hits</th><th>ms</th></tr>
+<tr><td>entity lookup</td><td>NodeByLabelScan</td><td>48</td><td>0.84</td><td>NodeIndexSeek</td><td>11</td><td>0.59</td></tr><tr><td>relationship check</td><td>NodeByLabelScan</td><td>47</td><td>0.73</td><td>NodeIndexSeek</td><td>55</td><td>0.52</td></tr><tr><td>Wikidata lookup</td><td>NodeByLabelScan</td><td>41</td><td>0.64</td><td>NodeIndexSeek</td><td>22</td><td>0.49</td></tr><tr><td>listing</td><td>NodeByLabelScan</td><td>84</td><td>0.68</td><td>NodeIndexSeek</td><td>65</td><td>0.57</td></tr><tr><td>path, labelled endpoints</td><td>NodeByLabelScan</td><td>130</td><td>0.66</td><td>NodeIndexSeek</td><td>74</td><td>0.48</td></tr><tr><td>path, no labels</td><td>AllNodesScan</td><td>632</td><td>0.64</td><td>AllNodesScan</td><td>632</td><td>0.55</td></tr></table>
+<p>With an index, the first node is found with <code>NodeIndexSeek</code> instead of scanning all nodes of the label
+(<code>NodeByLabelScan</code>); db hits fall by up to 77% (entity lookup 48 → 11). The relationship check rose slightly
+(47 → 55): the planner now seeks both endpoints and then joins them, which costs more on so small a graph. Times are below
+1 ms in both cases, because 77 nodes fit in memory; the gain in db hits is what grows with the graph. The last row shows a
+lesson for the prompt: a path query without labels (<code>(a {name: ...})</code>) cannot use any label index and stays an
+<code>AllNodesScan</code> (632 db hits), so the Text2Cypher rules ask the LLM to write labels.</p>
+<h3>6.2 Schema pruning</h3>
+<p>The full schema (all labels, 59 relationship patterns and all 77 node names) is
+6,448 characters. In pruned mode the chatbot keeps only the labels and patterns that touch the nodes named in
+the question, patterns whose relationship type matches a word of the question (e.g. <i>born</i> → BORN_IN), and only the node
+names used (Appendix C shows a pruned schema of 2,330 characters).</p>
+<table><tr><th></th><th>Full schema</th><th>Pruned schema</th></tr>
+<tr><td>Prompt tokens of the Text2Cypher step (mean over the test set, incl. retries)</td><td>2,713</td><td>1,629 (-40%)</td></tr>
+<tr><td>Text2Cypher time per question (median of 20 alternating runs)</td><td>25.5 s</td><td>13.9 s (-45%)</td></tr>
+<tr><td>Accuracy on the test set</td><td>7/10</td><td>7/10</td></tr></table>
+<p>Pruning cut the prompt by about 40% and the median Text2Cypher time by about 45% (25.5 s to 14.0 s) with the same accuracy (7/10). The time is spent mostly on reading the prompt, so fewer tokens means a faster answer. The times were measured separately from the test runs: during the pruned test run another program used the same local model, so four answers waited 200-1000 s in the queue; we therefore timed only the Text2Cypher call again, alternating full and pruned for every question (20 calls each). Ollama reuses the start of an identical prompt (prefix cache), which explains why a repeated prompt sometimes took only 5 s; alternating the modes spreads this effect over both. Pruning has a risk: if the question names no node, nothing can be pruned (we then send the full schema), and a question about a relationship the schema no longer shows could fail; in our set no answer changed because of pruning.</p>
+
+<h2>7. Limitations and conclusion</h2>
+<p>The graph is hand-built from one source text, so it holds only what that text says; MET and VISITED have no time or place
+properties. Rule R1 depends on the assumption of one adult per small planet. The test set is small (10 questions) and graded by
+one person, so the accuracy is an indication, not a benchmark; the times come from a laptop (M2, 16 GB) and an 8B model. Still,
+the project shows the full chain at a larger scale: a hand-written LPG of 61 nodes, a three-level ontology with a
+0-violation domain/range check, three chained rules, links to 22 Wikidata items, a chatbot that tells the three
+provenance types apart, and measured gains from indexing and schema pruning.</p>
+
+<h2>References</h2>
+<p class="small">[1] Wikipedia contributors, "The Little Prince", English Wikipedia, accessed December 2026 (source text).
+[2] Wikidata, https://www.wikidata.org, and its SPARQL endpoint https://query.wikidata.org/sparql, accessed 21 December 2026.
+[3] Neo4j 5 Cypher Manual: indexes, EXPLAIN and PROFILE. [4] rdflib and rdflib-neo4j documentation.
+[5] D. Edge et al., "From Local to Global: A Graph RAG Approach to Query-Focused Summarization", arXiv:2404.16130, 2024.
+[6] INF 528 lecture notes (S. N. Turhan), weeks 2-11.</p>
+
+<h2>AI-use note</h2>
+<p class="small">As the assignment encourages, I used LLMs actively. I used Claude (Anthropic) as a coding and writing assistant
+to draft the expanded entity/relationship list from the source text, the Cypher statements, the ontology, the inference rules,
+the Wikidata linking and retrieval code, the chatbot changes, the evaluation and benchmark scripts, and first drafts of this
+report and the slides. I was personally involved in each of these parts: I chose the topic and the source text, read and
+checked the entity/relationship list and the graph against the text, reviewed the ontology, the rules and their assumptions,
+checked the Wikidata matches, wrote and checked the gold answers, went through the test results and the error analysis, and
+read, corrected and edited the report and the slides. Every query was run on Neo4j 5.26, and all numbers in this report come
+from those runs. The chatbot's own LLM in all reported tests was qwen3:8b, run locally with Ollama.</p>
+
+<h2 class="pb">Appendix A. Wikidata entity-linking table</h2>
+<table><tr><th>Node</th><th>QID</th><th>How the item was chosen</th></tr><tr><td>The Little Prince (book)</td><td>Q25338</td><td>search gave 6 items with the same label (novel, 2015 film, 1974 film, opera, TV series, Klingon edition); picked the novel by Saint-Exupery (1943)</td></tr><tr><td>The Little Prince</td><td>Q58185387</td><td>not found by name search; found with SPARQL: items &#x27;present in work&#x27; (P1441) = Q25338</td></tr><tr><td>The Rose</td><td>Q58185595</td><td>same SPARQL query (P1441 = Q25338)</td></tr><tr><td>Asteroid B-612</td><td>Q2877600</td><td>search &#x27;B 612&#x27; gave the fictional asteroid and a disambiguation page; picked the fictional asteroid (also in the P1441 list)</td></tr><tr><td>Earth</td><td>Q2</td><td>same label for a film, a novel, an album and soil; picked the planet</td></tr><tr><td>Sahara Desert</td><td>Q6583</td><td>picked the desert, not the given name or the Sahrawi Republic</td></tr><tr><td>Antoine de Saint-Exupery</td><td>Q2908</td><td>picked the French writer and aviator (1900-1944); other hits were a school, a street, an airport, a museum</td></tr><tr><td>Consuelo de Saint-Exupery</td><td>Q445703</td><td>single match</td></tr><tr><td>Leon Werth</td><td>Q733174</td><td>two hits; picked the French writer (1878-1955), which matches the dates in the text</td></tr><tr><td>Charles Lindbergh</td><td>Q1618</td><td>picked the aviator (1902-1974), not his son Charles Jr. or the disambiguation page</td></tr><tr><td>Land Morrow Lindbergh</td><td>Q117788344</td><td>label differs (no middle name); description &#x27;son of Charles Lindbergh&#x27; confirms it</td></tr><tr><td>Charles De Koninck</td><td>Q2958855</td><td>single match: Canadian philosopher, as in the text</td></tr><tr><td>Thomas De Koninck</td><td>Q3525034</td><td>picked the person, not the book about him; born 1934 fits &#x27;eight years old in 1942&#x27;</td></tr><tr><td>Eugene Reynal</td><td>Q5407685</td><td>single match: American book publisher</td></tr><tr><td>Letter to a Hostage</td><td>Q3237012</td><td>single match</td></tr><tr><td>Reynal &amp; Hitchcock</td><td>Q2147178</td><td>single match</td></tr><tr><td>The Morgan Library &amp; Museum</td><td>Q1478423</td><td>single match</td></tr><tr><td>New York City</td><td>Q60</td><td>picked the city, not the video game or the album</td></tr><tr><td>Asharoken</td><td>Q3459881</td><td>picked the village, not Asharoken Beach</td></tr><tr><td>Quebec</td><td>Q2145</td><td>ambiguous in the text (province or city); the De Koninck family lived in Quebec City, so the city was picked</td></tr><tr><td>Saint-Amour</td><td>Q750425</td><td>five places share the name; the text says &#x27;his village in the Jura&#x27;, so the commune in Jura was picked (not Saint-Amour-Bellevue or the vineyard)</td></tr><tr><td>The Baobabs</td><td>Q157991</td><td>no item named &#x27;baobab&#x27; for the plant; linked to the genus Adansonia (baobabs)</td></tr></table>
+<p class="small"><b>Relationships added from Wikidata (18, all with source: "wikidata"):</b> Antoine de Saint-Exupery –BORN_IN→ Lyon; Antoine de Saint-Exupery –DIED_IN→ île de Riou; Consuelo de Saint-Exupery –BORN_IN→ Armenia; Consuelo de Saint-Exupery –DIED_IN→ Grasse; Leon Werth –BORN_IN→ Remiremont; Leon Werth –DIED_IN→ Paris; Charles Lindbergh –BORN_IN→ Detroit; Charles Lindbergh –DIED_IN→ Kīpahulu; Land Morrow Lindbergh –BORN_IN→ London; Charles De Koninck –BORN_IN→ Torhout; Charles De Koninck –DIED_IN→ Rome; Thomas De Koninck –BORN_IN→ Leuven; Thomas De Koninck –DIED_IN→ Saint-Sacrement Hospital; Eugene Reynal –BORN_IN→ New York City; New York City –COUNTRY→ United States; Asharoken –COUNTRY→ United States; Quebec –COUNTRY→ Canada; Saint-Amour –COUNTRY→ France.</p>
+
+<h2>Appendix B. Test set: gold answers, Cypher and answers</h2>
+<div class='test'><p><b>Q1 · Entity information:</b> <i>Who is the Lamplighter and what is special about his planet?</i></p><p class='small'><b>Gold:</b> He lights and puts out his lamp every 30 seconds. He lives on the Planet of the Lamplighter, where a day lasts 1 minute and there are 1440 sunsets a day.</p><pre>(no query)</pre><p class='small'><b>Result:</b> []</p><p class='small'><b>Answer (full schema):</b> I could not build a working Cypher query for this question.</p><p class='small'><b>Answer (pruned schema):</b> I could not build a working Cypher query for this question.</p><p class='small'><b>Grade:</b> full wrong, pruned wrong. </p></div><div class='test'><p><b>Q2 · Entity information (Wikidata):</b> <i>When and where was Antoine de Saint-Exupery born?</i></p><p class='small'><b>Gold:</b> On 29 June 1900 in Lyon - information from Wikidata.</p><pre>MATCH (p:RealPerson {name: &#x27;Antoine de Saint-Exupery&#x27;})-[:BORN_IN]-&gt;(r:RealPlace)
+RETURN p.name AS name, p.birth_date AS birth_date, r.name AS place, r.description AS description, r.wikidata_id AS wikidata_id, r.source AS source</pre><p class='small'><b>Result:</b> [{&quot;name&quot;: &quot;Antoine de Saint-Exupery&quot;, &quot;birth_date&quot;: &quot;1900-06-29&quot;, &quot;place&quot;: &quot;Lyon&quot;, &quot;description&quot;: null, &quot;wikidata_id&quot;: &quot;Q456&quot;, &quot;source&quot;: &quot;wikidata&quot;}]</p><p class='small'><b>Answer (full schema):</b> Antoine de Saint-Exupery was born on June 29, 1900, in Lyon. This information comes from Wikidata.<br>Source: Wikidata (external knowledge base, source = &#x27;wikidata&#x27;), not the book.</p><p class='small'><b>Answer (pruned schema):</b> Antoine de Saint-Exupery was born on June 29, 1900, in Lyon. This information comes from Wikidata.<br>Source: Wikidata (external knowledge base, source = &#x27;wikidata&#x27;), not the book.</p><p class='small'><b>Grade:</b> full correct, pruned correct. </p></div><div class='test'><p><b>Q3 · Relationship (inferred, R1):</b> <i>Did the Little Prince meet the King?</i></p><p class='small'><b>Gold:</b> Yes. Inferred by rule R1: he visited the Planet of the King, where the King lives.</p><pre>MATCH (p:Character {name: &#x27;The Little Prince&#x27;})-[m:MET]-&gt;(k:Character {name: &#x27;The King&#x27;})
+RETURN p.name AS who, k.name AS met, m.inferred AS inferred, m.rule AS rule</pre><p class='small'><b>Result:</b> [{&quot;who&quot;: &quot;The Little Prince&quot;, &quot;met&quot;: &quot;The King&quot;, &quot;inferred&quot;: true, &quot;rule&quot;: &quot;R1: VISITED(c,p) AND LIVES_ON(i,p) AND Inhabitant(i) =&gt; MET(c,i)&quot;}]</p><p class='small'><b>Answer (full schema):</b> Yes, the Little Prince met the King. This relationship is inferred based on the rule that if a character visits another and the latter lives on a planet, they are considered to have met.<br>Source: this answer was produced by the graph&#x27;s inference rules (inferred = true).</p><p class='small'><b>Answer (pruned schema):</b> Yes, the Little Prince met the King. This relationship is inferred based on the rule that if a character visits another and the latter lives on a planet, they are considered to have met.<br>Source: this answer was produced by the graph&#x27;s inference rules (inferred = true).</p><p class='small'><b>Grade:</b> full correct, pruned correct. </p></div><div class='test'><p><b>Q4 · Relationship (chained rules R2+R3):</b> <i>Did the Little Prince visit the Sahara Desert?</i></p><p class='small'><b>Gold:</b> Yes. Not written in the graph: inferred by rule R3 via The Well, which lies in the Sahara.</p><pre>MATCH (p:Character {name: &#x27;The Little Prince&#x27;})-[v:VISITED]-&gt;(s:EarthPlace {name: &#x27;Sahara Desert&#x27;})
+RETURN p.name AS who, s.name AS visited, v.inferred AS inferred, v.rule AS rule, v.via AS via</pre><p class='small'><b>Result:</b> [{&quot;who&quot;: &quot;The Little Prince&quot;, &quot;visited&quot;: &quot;Sahara Desert&quot;, &quot;inferred&quot;: true, &quot;rule&quot;: &quot;R3: VISITED(c,x) AND LOCATED_ON(x,y) =&gt; VISITED(c,y)&quot;, &quot;via&quot;: &quot;The Well&quot;}]</p><p class='small'><b>Answer (full schema):</b> Yes, the Little Prince visited the Sahara Desert, inferred through the rule &quot;R3: VISITED(c,x) AND LOCATED_ON(x,y) =&gt; VISITED(c,y)&quot;. He visited it via The Well.<br>Source: this answer was produced by the graph&#x27;s inference rules (inferred = true).</p><p class='small'><b>Answer (pruned schema):</b> Yes, the Little Prince visited the Sahara Desert, inferred through the rule &quot;R3: VISITED(c,x) AND LOCATED_ON(x,y) =&gt; VISITED(c,y)&quot;. He visited it via The Well.<br>Source: this answer was produced by the graph&#x27;s inference rules (inferred = true).</p><p class='small'><b>Grade:</b> full correct, pruned correct. </p></div><div class='test'><p><b>Q5 · Path-finding (4 hops):</b> <i>How is Elizabeth Reynal connected to the Lamplighter?</i></p><p class='small'><b>Gold:</b> Elizabeth Reynal -ENCOURAGED-&gt; Saint-Exupery -INSPIRED-&gt; The Narrator &lt;-MET- The Little Prince -MET (inferred)-&gt; The Lamplighter (any valid 4-hop path).</p><pre>MATCH p = shortestPath((e:RealPerson {name: &#x27;Elizabeth Reynal&#x27;})-[*..6]-(l:Character {name: &#x27;The Lamplighter&#x27;}))
+WHERE all(r IN relationships(p) WHERE type(r) &lt;&gt; &#x27;INSTANCE_OF&#x27;)
+RETURN [r IN relationships(p) | startNode(r).name + &#x27; -[&#x27; + type(r) + &#x27;]-&gt; &#x27; + endNode(r).name] AS steps,
+       [r IN relationships(p) | coalesce(r.inferred, false)] AS inferred,
+       [r IN relationships(p) | coalesce(r.source, &#x27;book&#x27;)] AS source</pre><p class='small'><b>Result:</b> [{&quot;steps&quot;: [&quot;Elizabeth Reynal -[ENCOURAGED]-&gt; Antoine de Saint-Exupery&quot;, &quot;Antoine de Saint-Exupery -[INSPIRED]-&gt; The Narrator&quot;, &quot;The Little Prince -[MET]-&gt; The Narrator&quot;, &quot;The Little Prince -[MET]-&gt; The Lamplighter&quot;], &quot;inferred&quot;: [false, false, false, true], &quot;source&quot;: [&quot;book&quot;, &quot;book&quot;, &quot;book&quot;, &quot;book&quot;]}]</p><p class='small'><b>Answer (full schema):</b> Elizabeth Reynal encouraged Antoine de Saint-Exupery, who inspired the Narrator. The Little Prince met the Narrator and the Lamplighter. The connection between Elizabeth Reynal and the Lamplighter is inferred based on these relationships.<br>Source: partly explicit relationships from the book and partly the graph&#x27;s inference rules (rows with inferred = true come from a rule).</p><p class='small'><b>Answer (pruned schema):</b> Elizabeth Reynal encouraged Antoine de Saint-Exupery, who inspired the Narrator. The Little Prince met the Narrator and the Lamplighter. The connection between Elizabeth Reynal and the Lamplighter is inferred through these relationships.<br>Source: partly explicit relationships from the book and partly the graph&#x27;s inference rules (rows with inferred = true come from a rule).</p><p class='small'><b>Grade:</b> full correct, pruned correct. </p></div><div class='test'><p><b>Q6 · Path-finding (4 hops):</b> <i>How is Leon Werth connected to the Geographer?</i></p><p class='small'><b>Gold:</b> Saint-Exupery -FRIEND_OF-&gt; Leon Werth; Saint-Exupery -INSPIRED-&gt; The Narrator -VISITED-&gt; Earth &lt;-RECOMMENDED- The Geographer (any valid 4-hop path).</p><pre>MATCH p = shortestPath((x {name: &#x27;Leon Werth&#x27;})-[*..6]-(y {name: &#x27;The Geographer&#x27;}))
+WHERE all(r IN relationships(p) WHERE type(r) &lt;&gt; &#x27;INSTANCE_OF&#x27;)
+RETURN [r IN relationships(p) | startNode(r).name + &#x27; -[&#x27; + type(r) + &#x27;]-&gt; &#x27; + endNode(r).name] AS steps,
+       [r IN relationships(p) | coalesce(r.inferred, false)] AS inferred,
+       [r IN relationships(p) | coalesce(r.source, &#x27;book&#x27;)] AS source</pre><p class='small'><b>Result:</b> [{&quot;steps&quot;: [&quot;Antoine de Saint-Exupery -[FRIEND_OF]-&gt; Leon Werth&quot;, &quot;Antoine de Saint-Exupery -[INSPIRED]-&gt; The Narrator&quot;, &quot;The Narrator -[VISITED]-&gt; Earth&quot;, &quot;The Geographer -[RECOMMENDED]-&gt; Earth&quot;], &quot;inferred&quot;: [false, false, true, false], &quot;source&quot;: [&quot;book&quot;, &quot;book&quot;, &quot;book&quot;, &quot;book&quot;]}]</p><p class='small'><b>Answer (full schema):</b> Leon Werth is connected to the Geographer through Antoine de Saint-Exupery, who is a FRIEND_OF Leon Werth and INSPIRED The Narrator, who later VISITED Earth, which was RECOMMENDED by the Geographer. This connection is based on relationships explicitly stated in the book.<br>Source: partly explicit relationships from the book and partly the graph&#x27;s inference rules (rows with inferred = true come from a rule).</p><p class='small'><b>Answer (pruned schema):</b> Leon Werth is connected to the Geographer through Antoine de Saint-Exupery, who is a FRIEND_OF Leon Werth and INSPIRED The Narrator, who later VISITED Earth, which was RECOMMENDED by the Geographer. This connection is based on relationships explicitly stated in the book.<br>Source: partly explicit relationships from the book and partly the graph&#x27;s inference rules (rows with inferred = true come from a rule).</p><p class='small'><b>Grade:</b> full wrong, pruned wrong. </p></div><div class='test'><p><b>Q7 · Listing:</b> <i>Which planets did the Little Prince visit, in order?</i></p><p class='small'><b>Gold:</b> King, Conceited Man, Tippler, Businessman, Lamplighter, Geographer, Earth (orders 1-7).</p><pre>MATCH (p:Character {name: &#x27;The Little Prince&#x27;})-[:VISITED]-&gt;(pl:Planet)
+RETURN pl.name AS planet, pl.visit_order AS order, pl.inferred AS inferred, pl.rule AS rule ORDER BY pl.visit_order</pre><p class='small'><b>Result:</b> [{&quot;planet&quot;: &quot;Planet of the King&quot;, &quot;order&quot;: 1, &quot;inferred&quot;: null, &quot;rule&quot;: null}, {&quot;planet&quot;: &quot;Planet of the Conceited Man&quot;, &quot;order&quot;: 2, &quot;inferred&quot;: null, &quot;rule&quot;: null}, {&quot;planet&quot;: &quot;Planet of the Tippler&quot;, &quot;order&quot;: 3, &quot;inferred&quot;: null, &quot;rule&quot;: null}, {&quot;planet&quot;: &quot;Planet of the Businessman&quot;, &quot;order&quot;: 4, &quot;inferred&quot;: null, &quot;rule&quot;: null}, {&quot;planet&quot;: &quot;Planet of the Lamplighter&quot;, &quot;order&quot;: 5, &quot;inferred&quot;: null, &quot;rule&quot;: null}, {&quot;p ...</p><p class='small'><b>Answer (full schema):</b> The Little Prince visited the planets in the following order: Planet of the King, Planet of the Conceited Man, Planet of the Tippler, Planet of the Businessman, Planet of the Lamplighter, Planet of the Geographer, and Earth.<br>Source: explicit relationships written in the book (no inferred relationship was used).</p><p class='small'><b>Answer (pruned schema):</b> The Little Prince visited the planets in the following order: Planet of the King, Planet of the Conceited Man, Planet of the Tippler, Planet of the Businessman, Planet of the Lamplighter, Planet of the Geographer, and Earth.<br>Source: explicit relationships written in the book (no inferred relationship was used).</p><p class='small'><b>Grade:</b> full correct, pruned correct. </p></div><div class='test'><p><b>Q8 · Listing:</b> <i>Which drawings did the narrator make and what does each one show?</i></p><p class='small'><b>Gold:</b> Drawing Number One: the boa constrictor and the elephant; Drawing Number Two: the boa constrictor; The Crate Drawing: the sheep.</p><pre>MATCH (n:Character {name: &#x27;The Narrator&#x27;})-[m:MADE]-&gt;(o:Object)
+RETURN o.name AS drawing, o.description AS shows, m.inferred AS inferred, m.rule AS rule</pre><p class='small'><b>Result:</b> []</p><p class='small'><b>Answer (full schema):</b> The graph does not contain the answer.<br>Source: the graph returned no rows for this question.</p><p class='small'><b>Answer (pruned schema):</b> The graph does not contain the answer.<br>Source: the graph returned no rows for this question.</p><p class='small'><b>Grade:</b> full wrong, pruned wrong. </p></div><div class='test'><p><b>Q9 · Comparison:</b> <i>Who has more relationships in the graph, the Fox or the Snake?</i></p><p class='small'><b>Gold:</b> The Fox (5 relationships) has more than the Snake (3), not counting INSTANCE_OF.</p><pre>MATCH (f:Character {name: &#x27;The Fox&#x27;}), (s:Character {name: &#x27;The Snake&#x27;})
+RETURN 
+  f.name AS fox, 
+  COUNT { (f)-[r]-() WHERE type(r) &lt;&gt; &#x27;INSTANCE_OF&#x27; } AS fox_relationships,
+  s.name AS snake, 
+  COUNT { (s)-[r]-() WHERE type(r) &lt;&gt; &#x27;INSTANCE_OF&#x27; } AS snake_relationships</pre><p class='small'><b>Result:</b> [{&quot;fox&quot;: &quot;The Fox&quot;, &quot;fox_relationships&quot;: 5, &quot;snake&quot;: &quot;The Snake&quot;, &quot;snake_relationships&quot;: 3}]</p><p class='small'><b>Answer (full schema):</b> The Fox has more relationships in the graph than the Snake, with 5 relationships compared to 3. This information is derived directly from the database result.<br>Source: explicit relationships written in the book (no inferred relationship was used).</p><p class='small'><b>Answer (pruned schema):</b> The Fox has more relationships in the graph than the Snake, with 5 relationships compared to 3. This information is derived directly from the database result.<br>Source: explicit relationships written in the book (no inferred relationship was used).</p><p class='small'><b>Grade:</b> full correct, pruned correct. </p></div><div class='test'><p><b>Q10 · Comparison (Wikidata):</b> <i>Who was born earlier, Antoine de Saint-Exupery or Consuelo de Saint-Exupery?</i></p><p class='small'><b>Gold:</b> Antoine (29 June 1900) was born before Consuelo (10 April 1901) - information from Wikidata.</p><pre>MATCH (a:RealPerson {name: &#x27;Antoine de Saint-Exupery&#x27;})-[:BORN_IN]-&gt;(p:RealPlace)
+MATCH (c:RealPerson {name: &#x27;Consuelo de Saint-Exupery&#x27;})-[:BORN_IN]-&gt;(q:RealPlace)
+RETURN a.name AS antoine, a.birth_date AS antoine_birth, c.name AS consuelo, c.birth_date AS consuelo_birth, p.name AS antoine_place, q.name AS consuelo_place</pre><p class='small'><b>Result:</b> [{&quot;antoine&quot;: &quot;Antoine de Saint-Exupery&quot;, &quot;antoine_birth&quot;: &quot;1900-06-29&quot;, &quot;consuelo&quot;: &quot;Consuelo de Saint-Exupery&quot;, &quot;consuelo_birth&quot;: &quot;1901-04-10&quot;, &quot;antoine_place&quot;: &quot;Lyon&quot;, &quot;consuelo_place&quot;: &quot;Armenia&quot;}]</p><p class='small'><b>Answer (full schema):</b> Antoine de Saint-Exupery was born earlier than Consuelo de Saint-Exupery. Antoine was born on June 29, 1900, while Consuelo was born on April 10, 1901. This information comes from Wikidata.<br>Source: Wikidata (external knowledge base, source = &#x27;wikidata&#x27;), not the book.</p><p class='small'><b>Answer (pruned schema):</b> Antoine de Saint-Exupery was born earlier than Consuelo de Saint-Exupery. Antoine was born on June 29, 1900, while Consuelo was born on April 10, 1901. This information comes from Wikidata.<br>Source: Wikidata (external knowledge base, source = &#x27;wikidata&#x27;), not the book.</p><p class='small'><b>Grade:</b> full correct, pruned correct. </p></div>
+
+<h2>Appendix C. Schema given to the LLM</h2>
+<h3>Pruned schema for "When and where was Antoine de Saint-Exupery born?"</h3><pre>Node labels and their properties:
+  (:Animal) properties: description, name
+  (:Character) properties: count, description, description_wd, instance_of, name, role, wikidata_id
+  (:Flower) properties: count, description, description_wd, instance_of, name, wikidata_id
+  (:Organization) properties: country_label, description_wd, inception, instance_of, name, type, wikidata_id
+  (:RealPerson) properties: birth_date, born, citizenship, death_date, description, description_wd, died, instance_of, name, nationality, occupation, occupation_wd, wikidata_id
+  (:RealPlace) properties: area_km2, country_label, description, description_wd, inception, instance_of, name, population, source, wikidata_id
+  (:Work) properties: country_of_origin, description, description_wd, instance_of, language, name, original_title, pages, publication_date, wikidata_id, year
+Note: nodes also carry the labels of their parent classes, e.g. an Inhabitant is also a Character, a Planet is also a Place.
+Relationship patterns (direction matters):
+  (:RealPerson)-[:BORN_IN]-&gt;(:RealPlace)  relationship properties: source
+  (:Work)-[:DEDICATED_TO]-&gt;(:RealPerson)
+  (:RealPerson)-[:DIED_IN]-&gt;(:RealPlace)  relationship properties: source
+  (:RealPerson)-[:ENCOURAGED]-&gt;(:RealPerson)
+  (:RealPerson)-[:FRIEND_OF]-&gt;(:RealPerson)
+  (:RealPerson)-[:ILLUSTRATED]-&gt;(:Work)
+  (:RealPerson)-[:INSPIRED]-&gt;(:Animal)
+  (:RealPerson)-[:INSPIRED]-&gt;(:Character)
+  (:RealPerson)-[:INSPIRED]-&gt;(:Flower)
+  (:RealPerson)-[:LIVED_IN]-&gt;(:RealPlace)
+  (:RealPerson)-[:MARRIED_TO]-&gt;(:RealPerson)
+  (:RealPerson)-[:OWNED]-&gt;(:Work)
+  (:RealPerson)-[:PARENT_OF]-&gt;(:RealPerson)
+  (:RealPerson)-[:STAYED_IN]-&gt;(:RealPlace)  relationship properties: weeks, year
+  (:RealPerson)-[:WORKED_AT]-&gt;(:Organization)
+  (:RealPerson)-[:WROTE]-&gt;(:Work)
+Each story node is also linked to its ontology class: (n)-[:INSTANCE_OF]-&gt;(c:Class {label: &#x27;Inhabitant&#x27;}).
+Relationships may have the property inferred: false (written in the book) or true (created by an inference rule, with properties rule and via).
+Data from Wikidata: nodes with a wikidata_id have extra properties taken from Wikidata (e.g. birth_date, death_date, citizenship, publication_date, description_wd); relationships with source: &#x27;wikidata&#x27; (BORN_IN, DIED_IN, COUNTRY) come from Wikidata.
+Exact node names: Antoine de Saint-Exupery</pre>
+<h3>Full schema</h3><pre>Node labels and their properties:
+  (:Animal) properties: description, name
+  (:Artifact) properties: description, minutes_saved_per_week, name
+  (:Asteroid) properties: description_wd, features, instance_of, name, population, size, wikidata_id
+  (:Character) properties: count, description, description_wd, instance_of, name, role, wikidata_id
+  (:Drawing) properties: description, drawn_at_age, name
+  (:EarthPlace) properties: area_km2, country_label, description, description_wd, instance_of, name, type, wikidata_id
+  (:Flower) properties: count, description, description_wd, instance_of, name, wikidata_id
+  (:Inhabitant) properties: description, name, role
+  (:NaturalFeature) properties: active, count, description, description_wd, instance_of, name, wikidata_id
+  (:Object) properties: active, count, description, description_wd, drawn_at_age, instance_of, minutes_saved_per_week, name, wikidata_id
+  (:Organization) properties: country_label, description_wd, inception, instance_of, name, type, wikidata_id
+  (:Place) properties: area_km2, country_label, day_length, description, description_wd, features, instance_of, name, population, size, sunsets_per_day, type, visit_order, wikidata_id
+  (:Planet) properties: area_km2, day_length, description_wd, features, instance_of, name, population, size, sunsets_per_day, visit_order, wikidata_id
+  (:RealPerson) properties: birth_date, born, citizenship, death_date, description, description_wd, died, instance_of, name, nationality, occupation, occupation_wd, wikidata_id
+  (:RealPlace) properties: area_km2, country_label, description, description_wd, inception, instance_of, name, population, source, wikidata_id
+  (:Work) properties: country_of_origin, description, description_wd, instance_of, language, name, original_title, pages, publication_date, wikidata_id, year
+Note: nodes also carry the labels of their parent classes, e.g. an Inhabitant is also a Character, a Planet is also a Place.
+Relationship patterns (direction matters):
+  (:Organization)-[:ACQUIRED]-&gt;(:Work)  relationship properties: year
+  (:Animal)-[:ATE]-&gt;(:Animal)
+  (:Animal)-[:BIT]-&gt;(:Character)
+  (:RealPerson)-[:BORN_IN]-&gt;(:RealPlace)  relationship properties: source
+  (:RealPlace)-[:COUNTRY]-&gt;(:RealPlace)  relationship properties: source
+  (:Inhabitant)-[:COUNTS]-&gt;(:Object)
+  (:Character)-[:CRASHED_IN]-&gt;(:EarthPlace)
+  (:Work)-[:DEDICATED_TO]-&gt;(:RealPerson)
+  (:Object)-[:DEPICTS]-&gt;(:Animal)
+  (:RealPerson)-[:DIED_IN]-&gt;(:RealPlace)  relationship properties: source
+  (:Character)-[:DISCOVERED]-&gt;(:Planet)
+  (:Work)-[:DRAFT_OF]-&gt;(:Work)
+  (:Character)-[:DREW]-&gt;(:Object)
+  (:Animal)-[:EATS]-&gt;(:Object)
+  (:RealPerson)-[:ENCOURAGED]-&gt;(:RealPerson)
+  (:Character)-[:FOUND]-&gt;(:EarthPlace)
+  (:RealPerson)-[:FRIEND_OF]-&gt;(:RealPerson)
+  (:Flower)-[:GROWS_IN]-&gt;(:EarthPlace)
+  (:Place)-[:HAS]-&gt;(:Object)
+  (:RealPerson)-[:ILLUSTRATED]-&gt;(:Work)
+  (:RealPerson)-[:INSPIRED]-&gt;(:Animal)
+  (:RealPerson)-[:INSPIRED]-&gt;(:Character)
+  (:RealPerson)-[:INSPIRED]-&gt;(:Flower)
+  (:Inhabitant)-[:LIGHTS]-&gt;(:Object)
+  (:RealPerson)-[:LIVED_IN]-&gt;(:RealPlace)
+  (:Animal)-[:LIVES_ON]-&gt;(:Planet)
+  (:Character)-[:LIVES_ON]-&gt;(:Planet)
+  (:Flower)-[:LIVES_ON]-&gt;(:Planet)
+  (:Inhabitant)-[:LIVES_ON]-&gt;(:Planet)
+  (:Organization)-[:LOCATED_IN]-&gt;(:RealPlace)
+  (:Place)-[:LOCATED_ON]-&gt;(:EarthPlace)  relationship properties: inferred
+  (:Place)-[:LOCATED_ON]-&gt;(:Planet)  relationship properties: inferred, rule
+  (:Character)-[:LOVES]-&gt;(:Flower)
+  (:Character)-[:MADE]-&gt;(:Object)
+  (:RealPerson)-[:MARRIED_TO]-&gt;(:RealPerson)
+  (:Character)-[:MET]-&gt;(:Animal)  relationship properties: inferred
+  (:Character)-[:MET]-&gt;(:Character)  relationship properties: inferred
+  (:Character)-[:MET]-&gt;(:Flower)  relationship properties: inferred
+  (:Character)-[:MET]-&gt;(:Inhabitant)  relationship properties: inferred, rule, via
+  (:RealPerson)-[:OWNED]-&gt;(:Work)
+  (:RealPerson)-[:PARENT_OF]-&gt;(:RealPerson)
+  (:Object)-[:PROTECTS]-&gt;(:Flower)
+  (:Organization)-[:PUBLISHED]-&gt;(:Work)
+  (:Inhabitant)-[:RECOMMENDED]-&gt;(:Planet)
+  (:Character)-[:REPAIRED]-&gt;(:Object)
+  (:Flower)-[:RESEMBLES]-&gt;(:Flower)
+  (:Character)-[:SELLS]-&gt;(:Object)
+  (:RealPerson)-[:STAYED_IN]-&gt;(:RealPlace)  relationship properties: weeks, year
+  (:Character)-[:TAMED]-&gt;(:Animal)
+  (:Character)-[:TAMED]-&gt;(:Flower)
+  (:Animal)-[:TAUGHT]-&gt;(:Character)
+  (:Character)-[:TENDS]-&gt;(:Object)
+  (:Character)-[:VISITED]-&gt;(:EarthPlace)  relationship properties: inferred, rule, via
+  (:Character)-[:VISITED]-&gt;(:Planet)  relationship properties: inferred, order, rule, via
+  (:Character)-[:WANTS]-&gt;(:Animal)
+  (:RealPerson)-[:WORKED_AT]-&gt;(:Organization)
+  (:Work)-[:WRITTEN_IN]-&gt;(:RealPlace)
+  (:RealPerson)-[:WROTE]-&gt;(:Work)
+Each story node is also linked to its ontology class: (n)-[:INSTANCE_OF]-&gt;(c:Class {label: &#x27;Inhabitant&#x27;}).
+Relationships may have the property inferred: false (written in the book) or true (created by an inference rule, with properties rule and via).
+Data from Wikidata: nodes with a wikidata_id have extra properties taken from Wikidata (e.g. birth_date, death_date, citizenship, publication_date, description_wd); relationships with source: &#x27;wikidata&#x27; (BORN_IN, DIED_IN, COUNTRY) come from Wikidata.
+Exact node names: Antoine de Saint-Exupery; Armenia; Asharoken; Asteroid B-612; Canada; Charles De Koninck; Charles Lindbergh; Consuelo de Saint-Exupery; Detroit; Drawing Number One; Drawing Number Two; Earth; Elizabeth Reynal; Eugene Reynal; France; Grasse; Kīpahulu; Land Morrow Lindbergh; Leon Werth; Letter to a Hostage; Leuven; London; Lyon; New York City; Paris; Planet of the Businessman; Planet of the Conceited Man; Planet of the Geographer; Planet of the King; Planet of the Lamplighter; Planet of the Tippler; Quebec; Remiremont; Reynal &amp; Hitchcock; Rome; Rose Garden; Sahara Desert; Saint-Amour; Saint-Sacrement Hospital; Silvia Hamilton Reinhardt; The Airplane; The Baobabs; The Boa Constrictor; The Businessman; The Conceited Man; The Crate Drawing; The Desert Flower; The Elephant; The Fox; The Garden Roses; The Geographer; The Glass Globe; The High Mountain; The King; The Lamp Post; The Lamplighter; The Little Prince; The Little Prince (book); The Merchant; The Morgan Library &amp; Museum; The Narrator; The Original Manuscript; The Railway Switchman; The Rose; The Screen; The Sheep; The Snake; The Stars; The Thirst Pill; The Three Volcanoes; The Tippler; The Turkish Astronomer; The Well; Thomas De Koninck; Torhout; United States; île de Riou</pre>
+
+<h2>Appendix D. Inference rules (Cypher)</h2><pre>// Final project - task 2: three chained inference rules (run in this order).
+// Every relationship a rule creates gets inferred: true, the rule text and, where useful, `via`.
+// Relationships written by hand are marked inferred: false first.
+
+MATCH ()-[r:MET|VISITED|LOCATED_ON]-&gt;()
+WHERE r.inferred IS NULL
+SET r.inferred = false;
+
+// ---------------------------------------------------------------------------
+// R2 (transitive): LOCATED_ON(a, b) AND LOCATED_ON(b, c)  =&gt;  LOCATED_ON(a, c)
+// e.g. The Well is in the Sahara and the Sahara is on Earth, so the Well is on Earth.
+MATCH (a)-[:LOCATED_ON*2..]-&gt;(c)
+WHERE a &lt;&gt; c AND NOT EXISTS { MATCH (a)-[:LOCATED_ON]-&gt;(c) }
+MERGE (a)-[r:LOCATED_ON]-&gt;(c)
+  ON CREATE SET r.inferred = true,
+                r.rule = &#x27;R2: LOCATED_ON(a,b) AND LOCATED_ON(b,c) =&gt; LOCATED_ON(a,c)&#x27;
+RETURN a.name AS place, c.name AS located_on, &#x27;R2&#x27; AS rule;
+
+// ---------------------------------------------------------------------------
+// R3 (uses R2): VISITED(c, x) AND LOCATED_ON(x, y)  =&gt;  VISITED(c, y)
+// Whoever stood at the well has been in the Sahara and on Earth.
+MATCH (c)-[:VISITED]-&gt;(x)-[:LOCATED_ON]-&gt;(y)
+WHERE NOT EXISTS { MATCH (c)-[:VISITED]-&gt;(y) }
+MERGE (c)-[r:VISITED]-&gt;(y)
+  ON CREATE SET r.inferred = true,
+                r.rule = &#x27;R3: VISITED(c,x) AND LOCATED_ON(x,y) =&gt; VISITED(c,y)&#x27;,
+                r.via = x.name
+RETURN c.name AS visitor, y.name AS visited, x.name AS via, &#x27;R3&#x27; AS rule;
+
+// ---------------------------------------------------------------------------
+// R1 (Assignment 4, uses R3): VISITED(c, p) AND LIVES_ON(i, p) AND Inhabitant(i)  =&gt;  MET(c, i)
+// Each of the six small planets has a single adult, so a visitor necessarily meets him.
+// Limited to the class Inhabitant on purpose: visiting Earth does not mean meeting everyone on it.
+MATCH (c)-[:VISITED]-&gt;(p:Planet)&lt;-[:LIVES_ON]-(i)
+MATCH (i)-[:INSTANCE_OF]-&gt;(:Resource:Class {label: &#x27;Inhabitant&#x27;})
+WHERE c &lt;&gt; i AND NOT EXISTS { MATCH (c)-[:MET]-(i) }
+MERGE (c)-[m:MET]-&gt;(i)
+  ON CREATE SET m.inferred = true,
+                m.rule = &#x27;R1: VISITED(c,p) AND LIVES_ON(i,p) AND Inhabitant(i) =&gt; MET(c,i)&#x27;,
+                m.via = p.name
+RETURN c.name AS visitor, i.name AS met, p.name AS via, &#x27;R1&#x27; AS rule;
+
+// Summary
+MATCH ()-[r]-&gt;() WHERE r.inferred = true
+RETURN type(r) AS relationship, count(*) AS inferred_relationships ORDER BY relationship;
+</pre>
+
+<h2>Appendix E. Ontology (Turtle, beginning)</h2><pre>@prefix lp: &lt;http://example.org/littleprince#&gt; .
+@prefix rdf: &lt;http://www.w3.org/1999/02/22-rdf-syntax-ns#&gt; .
+@prefix rdfs: &lt;http://www.w3.org/2000/01/rdf-schema#&gt; .
+
+lp:Animal a rdfs:Class ;
+    rdfs:label &quot;Animal&quot; ;
+    rdfs:comment &quot;An animal character.&quot; ;
+    rdfs:subClassOf lp:Character .
+
+lp:Artifact a rdfs:Class ;
+    rdfs:label &quot;Artifact&quot; ;
+    rdfs:comment &quot;A man-made thing.&quot; ;
+    rdfs:subClassOf lp:Object .
+
+lp:Asteroid a rdfs:Class ;
+    rdfs:label &quot;Asteroid&quot; ;
+    rdfs:comment &quot;A very small planet, such as B-612.&quot; ;
+    rdfs:subClassOf lp:Planet .
+
+lp:Character a rdfs:Class ;
+    rdfs:label &quot;Character&quot; ;
+    rdfs:comment &quot;A being that acts in the story (person, animal or flower).&quot; .
+
+lp:Drawing a rdfs:Class ;
+    rdfs:label &quot;Drawing&quot; ;
+    rdfs:comment &quot;A drawing made by the narrator.&quot; ;
+    rdfs:subClassOf lp:Object .
+
+lp:EarthPlace a rdfs:Class ;
+    rdfs:label &quot;EarthPlace&quot; ;
+    rdfs:comment &quot;A location on Earth.&quot; ;
+    rdfs:subClassOf lp:Place .
+
+lp:Flower a rdfs:Class ;
+    rdfs:label &quot;Flower&quot; ;
+    rdfs:comment &quot;A flower character.&quot; ;
+    rdfs:subClassOf lp:Character .
+
+lp:Inhabitant a rdfs:Class ;
+    rdfs:label &quot;Inhabitant&quot; ;
+    rdfs:comment &quot;A character who lives alone on one of the six small planets.&quot; ;
+    rdfs:subClassOf lp:Character .
+
+lp:NaturalFeature a rdfs:Class ;
+    rdfs:label &quot;NaturalFeature&quot; ;
+    rdfs:comment &quot;A natural thing: volcanoes, trees, stars.&quot; ;
+    rdfs:subClassOf lp:Object .
+
+lp:Object a rdfs:Class ;
+    rdfs:label &quot;Object&quot; ;
+    rdfs:comment &quot;A thing in the story.&quot; .
+
+lp:Organization a rdfs:Class ;
+    rdfs:label &quot;Organization&quot; ;
+    rdfs:comment &quot;A publisher, library or other organization.&quot; .
+
+lp:Place a rdfs:Class ;
+    rdfs:label &quot;Place&quot; ;
+    rdfs:comment &quot;A location in the story.&quot; .
+
+...</pre>
+</body></html>

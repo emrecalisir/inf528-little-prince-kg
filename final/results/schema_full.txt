@@ -1,0 +1,81 @@
+Node labels and their properties:
+  (:Animal) properties: description, name
+  (:Artifact) properties: description, minutes_saved_per_week, name
+  (:Asteroid) properties: description_wd, features, instance_of, name, population, size, wikidata_id
+  (:Character) properties: count, description, description_wd, instance_of, name, role, wikidata_id
+  (:Drawing) properties: description, drawn_at_age, name
+  (:EarthPlace) properties: area_km2, country_label, description, description_wd, instance_of, name, type, wikidata_id
+  (:Flower) properties: count, description, description_wd, instance_of, name, wikidata_id
+  (:Inhabitant) properties: description, name, role
+  (:NaturalFeature) properties: active, count, description, description_wd, instance_of, name, wikidata_id
+  (:Object) properties: active, count, description, description_wd, drawn_at_age, instance_of, minutes_saved_per_week, name, wikidata_id
+  (:Organization) properties: country_label, description_wd, inception, instance_of, name, type, wikidata_id
+  (:Place) properties: area_km2, country_label, day_length, description, description_wd, features, instance_of, name, population, size, sunsets_per_day, type, visit_order, wikidata_id
+  (:Planet) properties: area_km2, day_length, description_wd, features, instance_of, name, population, size, sunsets_per_day, visit_order, wikidata_id
+  (:RealPerson) properties: birth_date, born, citizenship, death_date, description, description_wd, died, instance_of, name, nationality, occupation, occupation_wd, wikidata_id
+  (:RealPlace) properties: area_km2, country_label, description, description_wd, inception, instance_of, name, population, source, wikidata_id
+  (:Work) properties: country_of_origin, description, description_wd, instance_of, language, name, original_title, pages, publication_date, wikidata_id, year
+Note: nodes also carry the labels of their parent classes, e.g. an Inhabitant is also a Character, a Planet is also a Place.
+Relationship patterns (direction matters):
+  (:Organization)-[:ACQUIRED]->(:Work)  relationship properties: year
+  (:Animal)-[:ATE]->(:Animal)
+  (:Animal)-[:BIT]->(:Character)
+  (:RealPerson)-[:BORN_IN]->(:RealPlace)  relationship properties: source
+  (:RealPlace)-[:COUNTRY]->(:RealPlace)  relationship properties: source
+  (:Inhabitant)-[:COUNTS]->(:Object)
+  (:Character)-[:CRASHED_IN]->(:EarthPlace)
+  (:Work)-[:DEDICATED_TO]->(:RealPerson)
+  (:Object)-[:DEPICTS]->(:Animal)
+  (:RealPerson)-[:DIED_IN]->(:RealPlace)  relationship properties: source
+  (:Character)-[:DISCOVERED]->(:Planet)
+  (:Work)-[:DRAFT_OF]->(:Work)
+  (:Character)-[:DREW]->(:Object)
+  (:Animal)-[:EATS]->(:Object)
+  (:RealPerson)-[:ENCOURAGED]->(:RealPerson)
+  (:Character)-[:FOUND]->(:EarthPlace)
+  (:RealPerson)-[:FRIEND_OF]->(:RealPerson)
+  (:Flower)-[:GROWS_IN]->(:EarthPlace)
+  (:Place)-[:HAS]->(:Object)
+  (:RealPerson)-[:ILLUSTRATED]->(:Work)
+  (:RealPerson)-[:INSPIRED]->(:Animal)
+  (:RealPerson)-[:INSPIRED]->(:Character)
+  (:RealPerson)-[:INSPIRED]->(:Flower)
+  (:Inhabitant)-[:LIGHTS]->(:Object)
+  (:RealPerson)-[:LIVED_IN]->(:RealPlace)
+  (:Animal)-[:LIVES_ON]->(:Planet)
+  (:Character)-[:LIVES_ON]->(:Planet)
+  (:Flower)-[:LIVES_ON]->(:Planet)
+  (:Inhabitant)-[:LIVES_ON]->(:Planet)
+  (:Organization)-[:LOCATED_IN]->(:RealPlace)
+  (:Place)-[:LOCATED_ON]->(:EarthPlace)  relationship properties: inferred
+  (:Place)-[:LOCATED_ON]->(:Planet)  relationship properties: inferred, rule
+  (:Character)-[:LOVES]->(:Flower)
+  (:Character)-[:MADE]->(:Object)
+  (:RealPerson)-[:MARRIED_TO]->(:RealPerson)
+  (:Character)-[:MET]->(:Animal)  relationship properties: inferred
+  (:Character)-[:MET]->(:Character)  relationship properties: inferred
+  (:Character)-[:MET]->(:Flower)  relationship properties: inferred
+  (:Character)-[:MET]->(:Inhabitant)  relationship properties: inferred, rule, via
+  (:RealPerson)-[:OWNED]->(:Work)
+  (:RealPerson)-[:PARENT_OF]->(:RealPerson)
+  (:Object)-[:PROTECTS]->(:Flower)
+  (:Organization)-[:PUBLISHED]->(:Work)
+  (:Inhabitant)-[:RECOMMENDED]->(:Planet)
+  (:Character)-[:REPAIRED]->(:Object)
+  (:Flower)-[:RESEMBLES]->(:Flower)
+  (:Character)-[:SELLS]->(:Object)
+  (:RealPerson)-[:STAYED_IN]->(:RealPlace)  relationship properties: weeks, year
+  (:Character)-[:TAMED]->(:Animal)
+  (:Character)-[:TAMED]->(:Flower)
+  (:Animal)-[:TAUGHT]->(:Character)
+  (:Character)-[:TENDS]->(:Object)
+  (:Character)-[:VISITED]->(:EarthPlace)  relationship properties: inferred, rule, via
+  (:Character)-[:VISITED]->(:Planet)  relationship properties: inferred, order, rule, via
+  (:Character)-[:WANTS]->(:Animal)
+  (:RealPerson)-[:WORKED_AT]->(:Organization)
+  (:Work)-[:WRITTEN_IN]->(:RealPlace)
+  (:RealPerson)-[:WROTE]->(:Work)
+Each story node is also linked to its ontology class: (n)-[:INSTANCE_OF]->(c:Class {label: 'Inhabitant'}).
+Relationships may have the property inferred: false (written in the book) or true (created by an inference rule, with properties rule and via).
+Data from Wikidata: nodes with a wikidata_id have extra properties taken from Wikidata (e.g. birth_date, death_date, citizenship, publication_date, description_wd); relationships with source: 'wikidata' (BORN_IN, DIED_IN, COUNTRY) come from Wikidata.
+Exact node names: Antoine de Saint-Exupery; Armenia; Asharoken; Asteroid B-612; Canada; Charles De Koninck; Charles Lindbergh; Consuelo de Saint-Exupery; Detroit; Drawing Number One; Drawing Number Two; Earth; Elizabeth Reynal; Eugene Reynal; France; Grasse; Kīpahulu; Land Morrow Lindbergh; Leon Werth; Letter to a Hostage; Leuven; London; Lyon; New York City; Paris; Planet of the Businessman; Planet of the Conceited Man; Planet of the Geographer; Planet of the King; Planet of the Lamplighter; Planet of the Tippler; Quebec; Remiremont; Reynal & Hitchcock; Rome; Rose Garden; Sahara Desert; Saint-Amour; Saint-Sacrement Hospital; Silvia Hamilton Reinhardt; The Airplane; The Baobabs; The Boa Constrictor; The Businessman; The Conceited Man; The Crate Drawing; The Desert Flower; The Elephant; The Fox; The Garden Roses; The Geographer; The Glass Globe; The High Mountain; The King; The Lamp Post; The Lamplighter; The Little Prince; The Little Prince (book); The Merchant; The Morgan Library & Museum; The Narrator; The Original Manuscript; The Railway Switchman; The Rose; The Screen; The Sheep; The Snake; The Stars; The Thirst Pill; The Three Volcanoes; The Tippler; The Turkish Astronomer; The Well; Thomas De Koninck; Torhout; United States; île de Riou

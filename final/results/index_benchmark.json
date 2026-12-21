@@ -1,0 +1,184 @@
+{
+  "indexes": [
+    {
+      "name": "idx_character_name",
+      "labelsOrTypes": [
+        "Character"
+      ],
+      "properties": [
+        "name"
+      ],
+      "state": "ONLINE"
+    },
+    {
+      "name": "idx_object_name",
+      "labelsOrTypes": [
+        "Object"
+      ],
+      "properties": [
+        "name"
+      ],
+      "state": "ONLINE"
+    },
+    {
+      "name": "idx_organization_name",
+      "labelsOrTypes": [
+        "Organization"
+      ],
+      "properties": [
+        "name"
+      ],
+      "state": "ONLINE"
+    },
+    {
+      "name": "idx_place_name",
+      "labelsOrTypes": [
+        "Place"
+      ],
+      "properties": [
+        "name"
+      ],
+      "state": "ONLINE"
+    },
+    {
+      "name": "idx_realperson_name",
+      "labelsOrTypes": [
+        "RealPerson"
+      ],
+      "properties": [
+        "name"
+      ],
+      "state": "ONLINE"
+    },
+    {
+      "name": "idx_realplace_name",
+      "labelsOrTypes": [
+        "RealPlace"
+      ],
+      "properties": [
+        "name"
+      ],
+      "state": "ONLINE"
+    },
+    {
+      "name": "idx_work_name",
+      "labelsOrTypes": [
+        "Work"
+      ],
+      "properties": [
+        "name"
+      ],
+      "state": "ONLINE"
+    },
+    {
+      "name": "n10s_unique_uri",
+      "labelsOrTypes": [
+        "Resource"
+      ],
+      "properties": [
+        "uri"
+      ],
+      "state": "ONLINE"
+    }
+  ],
+  "before": {
+    "entity lookup": {
+      "db_hits": 48,
+      "scan_operators": [
+        "NodeByLabelScan"
+      ],
+      "estimated_rows_first_op": 0.7,
+      "median_ms": 0.842
+    },
+    "relationship check": {
+      "db_hits": 47,
+      "scan_operators": [
+        "NodeByLabelScan"
+      ],
+      "estimated_rows_first_op": 0.0,
+      "median_ms": 0.726
+    },
+    "Wikidata lookup": {
+      "db_hits": 41,
+      "scan_operators": [
+        "NodeByLabelScan"
+      ],
+      "estimated_rows_first_op": 0.4,
+      "median_ms": 0.641
+    },
+    "listing": {
+      "db_hits": 84,
+      "scan_operators": [
+        "NodeByLabelScan"
+      ],
+      "estimated_rows_first_op": 0.4,
+      "median_ms": 0.682
+    },
+    "path, labelled endpoints": {
+      "db_hits": 130,
+      "scan_operators": [
+        "NodeByLabelScan"
+      ],
+      "estimated_rows_first_op": 0.4,
+      "median_ms": 0.664
+    },
+    "path, no labels": {
+      "db_hits": 632,
+      "scan_operators": [
+        "AllNodesScan"
+      ],
+      "estimated_rows_first_op": 36.8,
+      "median_ms": 0.644
+    }
+  },
+  "after": {
+    "entity lookup": {
+      "db_hits": 11,
+      "scan_operators": [
+        "NodeIndexSeek"
+      ],
+      "estimated_rows_first_op": 0.7,
+      "median_ms": 0.595
+    },
+    "relationship check": {
+      "db_hits": 55,
+      "scan_operators": [
+        "NodeIndexSeek"
+      ],
+      "estimated_rows_first_op": 0.0,
+      "median_ms": 0.522
+    },
+    "Wikidata lookup": {
+      "db_hits": 22,
+      "scan_operators": [
+        "NodeIndexSeek"
+      ],
+      "estimated_rows_first_op": 0.1,
+      "median_ms": 0.494
+    },
+    "listing": {
+      "db_hits": 65,
+      "scan_operators": [
+        "NodeIndexSeek"
+      ],
+      "estimated_rows_first_op": 0.4,
+      "median_ms": 0.571
+    },
+    "path, labelled endpoints": {
+      "db_hits": 74,
+      "scan_operators": [
+        "NodeIndexSeek"
+      ],
+      "estimated_rows_first_op": 0.1,
+      "median_ms": 0.485
+    },
+    "path, no labels": {
+      "db_hits": 632,
+      "scan_operators": [
+        "AllNodesScan"
+      ],
+      "estimated_rows_first_op": 36.8,
+      "median_ms": 0.546
+    }
+  }
+}

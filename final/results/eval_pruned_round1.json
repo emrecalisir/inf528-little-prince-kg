@@ -1,0 +1,364 @@
+[
+  {
+    "id": "Q1",
+    "type": "Entity information",
+    "question": "Who is the Lamplighter and what is special about his planet?",
+    "gold": "He lights and puts out his lamp every 30 seconds. He lives on the Planet of the Lamplighter, where a day lasts 1 minute and there are 1440 sunsets a day.",
+    "attempts": [
+      {
+        "cypher": "MATCH (l:Inhabitant {name: 'The Lamplighter'})-[:LIVES_ON]->(p:Planet)\nRETURN l.name AS name, p.name AS planet, p.size AS size, p.sunsets_per_day AS sunsets_per_day, p.visit_order AS visit_order",
+        "error": null
+      }
+    ],
+    "cypher": "MATCH (l:Inhabitant {name: 'The Lamplighter'})-[:LIVES_ON]->(p:Planet)\nRETURN l.name AS name, p.name AS planet, p.size AS size, p.sunsets_per_day AS sunsets_per_day, p.visit_order AS visit_order",
+    "result": [
+      {
+        "name": "The Lamplighter",
+        "planet": "Planet of the Lamplighter",
+        "size": null,
+        "sunsets_per_day": 1440,
+        "visit_order": 5
+      }
+    ],
+    "answer": "The Lamplighter is an inhabitant of the Planet of the Lamplighter. His planet has 1440 sunsets per day, which is a unique characteristic.\nSource: explicit relationships written in the book (no inferred relationship was used).",
+    "timings": {
+      "text2cypher": 17.53,
+      "neo4j": 0.1,
+      "answer": 5.19
+    },
+    "total_seconds": 22.83,
+    "tokens": {
+      "prompt": 1374,
+      "output": 61,
+      "schema_chars": 2816
+    }
+  },
+  {
+    "id": "Q2",
+    "type": "Entity information (Wikidata)",
+    "question": "When and where was Antoine de Saint-Exupery born?",
+    "gold": "On 29 June 1900 in Lyon - information from Wikidata.",
+    "attempts": [
+      {
+        "cypher": "MATCH (a:RealPerson {name: 'Antoine de Saint-Exupery'})-[:BORN_IN]->(p:RealPlace)\nRETURN a.name AS name, p.name AS place, a.birth_date AS birth_date, p.area_km2 AS area_km2, p.country_label AS country_label, p.source AS source",
+        "error": null
+      }
+    ],
+    "cypher": "MATCH (a:RealPerson {name: 'Antoine de Saint-Exupery'})-[:BORN_IN]->(p:RealPlace)\nRETURN a.name AS name, p.name AS place, a.birth_date AS birth_date, p.area_km2 AS area_km2, p.country_label AS country_label, p.source AS source",
+    "result": [
+      {
+        "name": "Antoine de Saint-Exupery",
+        "place": "Lyon",
+        "birth_date": "1900-06-29",
+        "area_km2": null,
+        "country_label": null,
+        "source": "wikidata"
+      }
+    ],
+    "answer": "Antoine de Saint-Exupery was born on June 29, 1900, in Lyon. This information comes from Wikidata.\nSource: Wikidata (external knowledge base, source = 'wikidata'), not the book.",
+    "timings": {
+      "text2cypher": 16.06,
+      "neo4j": 0.07,
+      "answer": 5.86
+    },
+    "total_seconds": 22.0,
+    "tokens": {
+      "prompt": 1238,
+      "output": 70,
+      "schema_chars": 2330
+    }
+  },
+  {
+    "id": "Q3",
+    "type": "Relationship (inferred, R1)",
+    "question": "Did the Little Prince meet the King?",
+    "gold": "Yes. Inferred by rule R1: he visited the Planet of the King, where the King lives.",
+    "attempts": [
+      {
+        "cypher": "MATCH (p:Character {name: 'The Little Prince'})-[m:MET]->(s:Character {name: 'The King'})\nRETURN p.name AS who, s.name AS met, m.inferred AS inferred, m.rule AS rule",
+        "error": null
+      }
+    ],
+    "cypher": "MATCH (p:Character {name: 'The Little Prince'})-[m:MET]->(s:Character {name: 'The King'})\nRETURN p.name AS who, s.name AS met, m.inferred AS inferred, m.rule AS rule",
+    "result": [
+      {
+        "who": "The Little Prince",
+        "met": "The King",
+        "inferred": true,
+        "rule": "R1: VISITED(c,p) AND LIVES_ON(i,p) AND Inhabitant(i) => MET(c,i)"
+      }
+    ],
+    "answer": "Yes, the Little Prince met the King. This relationship is inferred based on the rule that if a character visits another and the latter lives on a planet, they are considered to have met.\nSource: this answer was produced by the graph's inference rules (inferred = true).",
+    "timings": {
+      "text2cypher": 18.95,
+      "neo4j": 0.11,
+      "answer": 6.66
+    },
+    "total_seconds": 25.72,
+    "tokens": {
+      "prompt": 1370,
+      "output": 51,
+      "schema_chars": 2828
+    }
+  },
+  {
+    "id": "Q4",
+    "type": "Relationship (chained rules R2+R3)",
+    "question": "Did the Little Prince visit the Sahara Desert?",
+    "gold": "Yes. Not written in the graph: inferred by rule R3 via The Well, which lies in the Sahara.",
+    "attempts": [
+      {
+        "cypher": "MATCH (p:Character {name: 'The Little Prince'})-[v:VISITED]->(s:EarthPlace {name: 'Sahara Desert'})\nRETURN p.name AS who, s.name AS visited, v.inferred AS inferred, v.rule AS rule, v.via AS via",
+        "error": null
+      }
+    ],
+    "cypher": "MATCH (p:Character {name: 'The Little Prince'})-[v:VISITED]->(s:EarthPlace {name: 'Sahara Desert'})\nRETURN p.name AS who, s.name AS visited, v.inferred AS inferred, v.rule AS rule, v.via AS via",
+    "result": [
+      {
+        "who": "The Little Prince",
+        "visited": "Sahara Desert",
+        "inferred": true,
+        "rule": "R3: VISITED(c,x) AND LOCATED_ON(x,y) => VISITED(c,y)",
+        "via": "The Well"
+      }
+    ],
+    "answer": "Yes, the Little Prince visited the Sahara Desert, inferred through the rule \"R3: VISITED(c,x) AND LOCATED_ON(x,y) => VISITED(c,y)\". He visited it via The Well.\nSource: this answer was produced by the graph's inference rules (inferred = true).",
+    "timings": {
+      "text2cypher": 21.94,
+      "neo4j": 0.07,
+      "answer": 7.22
+    },
+    "total_seconds": 29.23,
+    "tokens": {
+      "prompt": 1427,
+      "output": 61,
+      "schema_chars": 3082
+    }
+  },
+  {
+    "id": "Q5",
+    "type": "Path-finding (4 hops)",
+    "question": "How is Elizabeth Reynal connected to the Lamplighter?",
+    "gold": "Elizabeth Reynal -ENCOURAGED-> Saint-Exupery -INSPIRED-> The Narrator <-MET- The Little Prince -MET (inferred)-> The Lamplighter (any valid 4-hop path).",
+    "attempts": [
+      {
+        "cypher": "MATCH p = shortestPath((x {name: 'Elizabeth Reynal'})-[*..6]-(y {name: 'The Lamplighter'}))\nWHERE all(r IN relationships(p) WHERE type(r) <> 'INSTANCE_OF')\nRETURN [r IN relationships(p) | startNode(r).name + ' -[' + type(r) + ']-> ' + endNode(r).name] AS steps",
+        "error": null
+      }
+    ],
+    "cypher": "MATCH p = shortestPath((x {name: 'Elizabeth Reynal'})-[*..6]-(y {name: 'The Lamplighter'}))\nWHERE all(r IN relationships(p) WHERE type(r) <> 'INSTANCE_OF')\nRETURN [r IN relationships(p) | startNode(r).name + ' -[' + type(r) + ']-> ' + endNode(r).name] AS steps",
+    "result": [
+      {
+        "steps": [
+          "Elizabeth Reynal -[ENCOURAGED]-> Antoine de Saint-Exupery",
+          "Antoine de Saint-Exupery -[INSPIRED]-> The Narrator",
+          "The Little Prince -[MET]-> The Narrator",
+          "The Little Prince -[MET]-> The Lamplighter"
+        ]
+      }
+    ],
+    "answer": "Elizabeth Reynal encouraged Antoine de Saint-Exupery, who inspired The Narrator. The Little Prince met The Narrator and The Lamplighter. This information is derived directly from the database result.\nSource: explicit relationships written in the book (no inferred relationship was used).",
+    "timings": {
+      "text2cypher": 22.57,
+      "neo4j": 0.03,
+      "answer": 6.49
+    },
+    "total_seconds": 29.09,
+    "tokens": {
+      "prompt": 1701,
+      "output": 83,
+      "schema_chars": 3966
+    }
+  },
+  {
+    "id": "Q6",
+    "type": "Path-finding (4 hops)",
+    "question": "How is Leon Werth connected to the Geographer?",
+    "gold": "Saint-Exupery -FRIEND_OF-> Leon Werth; Saint-Exupery -INSPIRED-> The Narrator -VISITED-> Earth <-RECOMMENDED- The Geographer (any valid 4-hop path).",
+    "attempts": [
+      {
+        "cypher": "MATCH p = shortestPath((x {name: 'Leon Werth'})-[*..6]-(y {name: 'The Geographer'}))\nWHERE all(r IN relationships(p) WHERE type(r) <> 'INSTANCE_OF')\nRETURN [r IN relationships(p) | startNode(r).name + ' -[' + type(r) + ']-> ' + endNode(r).name] AS steps",
+        "error": null
+      }
+    ],
+    "cypher": "MATCH p = shortestPath((x {name: 'Leon Werth'})-[*..6]-(y {name: 'The Geographer'}))\nWHERE all(r IN relationships(p) WHERE type(r) <> 'INSTANCE_OF')\nRETURN [r IN relationships(p) | startNode(r).name + ' -[' + type(r) + ']-> ' + endNode(r).name] AS steps",
+    "result": [
+      {
+        "steps": [
+          "Antoine de Saint-Exupery -[FRIEND_OF]-> Leon Werth",
+          "Antoine de Saint-Exupery -[INSPIRED]-> The Narrator",
+          "The Narrator -[VISITED]-> Earth",
+          "The Geographer -[RECOMMENDED]-> Earth"
+        ]
+      }
+    ],
+    "answer": "Leon Werth is connected to the Geographer through Antoine de Saint-Exupery, who is a friend of Leon Werth and inspired the Narrator. The Geographer recommended Earth, which the Narrator visited. This information is derived directly from the database result.\nSource: explicit relationships written in the book (no inferred relationship was used).",
+    "timings": {
+      "text2cypher": 24.99,
+      "neo4j": 0.04,
+      "answer": 8.89
+    },
+    "total_seconds": 33.92,
+    "tokens": {
+      "prompt": 1699,
+      "output": 82,
+      "schema_chars": 3959
+    }
+  },
+  {
+    "id": "Q7",
+    "type": "Listing",
+    "question": "Which planets did the Little Prince visit, in order?",
+    "gold": "King, Conceited Man, Tippler, Businessman, Lamplighter, Geographer, Earth (orders 1-7).",
+    "attempts": [
+      {
+        "cypher": "MATCH (p:Character {name: 'The Little Prince'})-[:VISITED]->(pl:Planet)\nRETURN pl.name AS planet, pl.visit_order AS order, \n       CASE WHEN type(r) = 'VISITED' THEN false ELSE r.inferred END AS inferred, \n       CASE WHEN type(r) = 'VISITED' THEN null ELSE r.rule END AS rule\nORDER BY pl.visit_order",
+        "error": "{neo4j_code: Neo.ClientError.Statement.SyntaxError} {message: Variable `r` not defined (line 3, column 23 (offset: 146))"
+      },
+      {
+        "cypher": "MATCH (p:Character {name: 'The Little Prince'})-[:VISITED]->(pl:Planet)\nRETURN pl.name AS planet, pl.visit_order AS order\nORDER BY pl.visit_order",
+        "error": null
+      }
+    ],
+    "cypher": "MATCH (p:Character {name: 'The Little Prince'})-[:VISITED]->(pl:Planet)\nRETURN pl.name AS planet, pl.visit_order AS order\nORDER BY pl.visit_order",
+    "result": [
+      {
+        "planet": "Planet of the King",
+        "order": 1
+      },
+      {
+        "planet": "Planet of the Conceited Man",
+        "order": 2
+      },
+      {
+        "planet": "Planet of the Tippler",
+        "order": 3
+      },
+      {
+        "planet": "Planet of the Businessman",
+        "order": 4
+      },
+      {
+        "planet": "Planet of the Lamplighter",
+        "order": 5
+      },
+      {
+        "planet": "Planet of the Geographer",
+        "order": 6
+      },
+      {
+        "planet": "Earth",
+        "order": 7
+      }
+    ],
+    "answer": "The Little Prince visited the planets in the following order: Planet of the King, Planet of the Conceited Man, Planet of the Tippler, Planet of the Businessman, Planet of the Lamplighter, Planet of the Geographer, and Earth.\nSource: explicit relationships written in the book (no inferred relationship was used).",
+    "timings": {
+      "text2cypher": 24.38,
+      "neo4j": 0.06,
+      "answer": 7.53
+    },
+    "total_seconds": 32.06,
+    "tokens": {
+      "prompt": 2769,
+      "output": 125,
+      "schema_chars": 2663
+    }
+  },
+  {
+    "id": "Q8",
+    "type": "Listing",
+    "question": "Which drawings did the narrator make and what does each one show?",
+    "gold": "Drawing Number One: the boa constrictor and the elephant; Drawing Number Two: the boa constrictor; The Crate Drawing: the sheep.",
+    "attempts": [
+      {
+        "cypher": "MATCH (n:Character {name: 'The Narrator'})-[m:MADE]->(o:Object)\nRETURN n.name AS narrator, o.name AS drawing, o.description AS description, o.description_wd AS description_wd, o.instance_of AS instance_of, o.wikidata_id AS wikidata_id",
+        "error": null
+      }
+    ],
+    "cypher": "MATCH (n:Character {name: 'The Narrator'})-[m:MADE]->(o:Object)\nRETURN n.name AS narrator, o.name AS drawing, o.description AS description, o.description_wd AS description_wd, o.instance_of AS instance_of, o.wikidata_id AS wikidata_id",
+    "result": [],
+    "answer": "The graph does not contain the answer.\nSource: the graph returned no rows for this question.",
+    "timings": {
+      "text2cypher": 16.66,
+      "neo4j": 0.11,
+      "answer": 3.08
+    },
+    "total_seconds": 19.85,
+    "tokens": {
+      "prompt": 1318,
+      "output": 64,
+      "schema_chars": 2658
+    }
+  },
+  {
+    "id": "Q9",
+    "type": "Comparison",
+    "question": "Who has more relationships in the graph, the Fox or the Snake?",
+    "gold": "The Fox (5 relationships) has more than the Snake (3), not counting INSTANCE_OF.",
+    "attempts": [
+      {
+        "cypher": "MATCH (f:Character {name: 'The Fox'}), (s:Character {name: 'The Snake'})\nRETURN \n  f.name AS fox, \n  COUNT { (f)-[r]-() WHERE type(r) <> 'INSTANCE_OF' } AS fox_relationships, \n  s.name AS snake, \n  COUNT { (s)-[r]-() WHERE type(r) <> 'INSTANCE_OF' } AS snake_relationships",
+        "error": null
+      }
+    ],
+    "cypher": "MATCH (f:Character {name: 'The Fox'}), (s:Character {name: 'The Snake'})\nRETURN \n  f.name AS fox, \n  COUNT { (f)-[r]-() WHERE type(r) <> 'INSTANCE_OF' } AS fox_relationships, \n  s.name AS snake, \n  COUNT { (s)-[r]-() WHERE type(r) <> 'INSTANCE_OF' } AS snake_relationships",
+    "result": [
+      {
+        "fox": "The Fox",
+        "fox_relationships": 5,
+        "snake": "The Snake",
+        "snake_relationships": 3
+      }
+    ],
+    "answer": "The Fox has more relationships in the graph than the Snake, with 5 relationships compared to 3. This information is derived directly from the database result.\nSource: explicit relationships written in the book (no inferred relationship was used).",
+    "timings": {
+      "text2cypher": 19.76,
+      "neo4j": 0.01,
+      "answer": 5.37
+    },
+    "total_seconds": 25.14,
+    "tokens": {
+      "prompt": 1379,
+      "output": 91,
+      "schema_chars": 2833
+    }
+  },
+  {
+    "id": "Q10",
+    "type": "Comparison (Wikidata)",
+    "question": "Who was born earlier, Antoine de Saint-Exupery or Consuelo de Saint-Exupery?",
+    "gold": "Antoine (29 June 1900) was born before Consuelo (10 April 1901) - information from Wikidata.",
+    "attempts": [
+      {
+        "cypher": "MATCH (a:RealPerson {name: 'Antoine de Saint-Exupery'})-[:BORN_IN]->(:RealPlace {source: 'wikidata'}) RETURN a.name AS name, a.birth_date AS birth_date\nMATCH (b:RealPerson {name: 'Consuelo de Saint-Exupery'})-[:BORN_IN]->(:RealPlace {source: 'wikidata'}) RETURN b.name AS name, b.birth_date AS birth_date",
+        "error": "{neo4j_code: Neo.ClientError.Statement.SyntaxError} {message: RETURN can only be used at the end of the query. (line 1, column 103 (offset: 102))"
+      },
+      {
+        "cypher": "MATCH (a:RealPerson {name: 'Antoine de Saint-Exupery'})-[:BORN_IN]->(p1:RealPlace {source: 'wikidata'}) \nMATCH (b:RealPerson {name: 'Consuelo de Saint-Exupery'})-[:BORN_IN]->(p2:RealPlace {source: 'wikidata'}) \nRETURN a.name AS name1, a.birth_date AS birth_date1, b.name AS name2, b.birth_date AS birth_date2, \nCASE WHEN a.birth_date < b.birth_date THEN 'Antoine de Saint-Exupery' \n     WHEN a.birth_date > b.birth_date THEN 'Consuelo de Saint-Exupery' \n     ELSE 'Same birth date' END AS earlier_born",
+        "error": null
+      }
+    ],
+    "cypher": "MATCH (a:RealPerson {name: 'Antoine de Saint-Exupery'})-[:BORN_IN]->(p1:RealPlace {source: 'wikidata'}) \nMATCH (b:RealPerson {name: 'Consuelo de Saint-Exupery'})-[:BORN_IN]->(p2:RealPlace {source: 'wikidata'}) \nRETURN a.name AS name1, a.birth_date AS birth_date1, b.name AS name2, b.birth_date AS birth_date2, \nCASE WHEN a.birth_date < b.birth_date THEN 'Antoine de Saint-Exupery' \n     WHEN a.birth_date > b.birth_date THEN 'Consuelo de Saint-Exupery' \n     ELSE 'Same birth date' END AS earlier_born",
+    "result": [
+      {
+        "name1": "Antoine de Saint-Exupery",
+        "birth_date1": "1900-06-29",
+        "name2": "Consuelo de Saint-Exupery",
+        "birth_date2": "1901-04-10",
+        "earlier_born": "Antoine de Saint-Exupery"
+      }
+    ],
+    "answer": "Antoine de Saint-Exupery was born earlier than Consuelo de Saint-Exupery. Antoine was born on June 29, 1900, while Consuelo was born on April 10, 1901. This information comes from Wikidata.\nSource: Wikidata (external knowledge base, source = 'wikidata'), not the book.",
+    "timings": {
+      "text2cypher": 35.07,
+      "neo4j": 0.11,
+      "answer": 9.77
+    },
+    "total_seconds": 45.02,
+    "tokens": {
+      "prompt": 2673,
+      "output": 262,
+      "schema_chars": 2357
+    }
+  }
+]

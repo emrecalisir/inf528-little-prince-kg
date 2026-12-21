@@ -1,0 +1,88 @@
+
+### Q1 Entity information: Who is the Lamplighter and what is special about his planet?
+CYPHER: MATCH (l:Character {name: 'The Lamplighter'})-[:LIVES_ON]->(p:Planet)
+RETURN l.name AS Lamplighter, p.name AS Planet, p.description_wd AS PlanetDescription, p.size AS Size, p.population AS Population, p.visit_order AS VisitOrder, p.features AS Features, p.day_length AS DayLength, p.sunsets_per_day AS SunsetsPerDay, p.instance_of AS InstanceOf, p.wikidata_id AS WikidataID
+RESULT: [{"Lamplighter": "The Lamplighter", "Planet": "Planet of the Lamplighter", "PlanetDescription": null, "Size": null, "Population": null, "VisitOrder": 5, "Features": null, "DayLength": "1 minute", "SunsetsPerDay": 1440, "InstanceOf": null, "WikidataID": null}]
+ANSWER: The Lamplighter is a character who lives on the Planet of the Lamplighter. His planet has a day length of 1 minute and experiences 1440 sunsets per day.
+Source: explicit relationships written in the book (no inferred relationship was used).
+TIME 34.6s TOKENS {'prompt': 2395, 'output': 102, 'schema_chars': 6448}
+
+### Q2 Entity information (Wikidata): When and where was Antoine de Saint-Exupery born?
+CYPHER: MATCH (p:RealPerson {name: 'Antoine de Saint-Exupery'})-[:BORN_IN]->(r:RealPlace)
+RETURN p.name AS name, r.name AS place, p.birth_date AS birth_date, r.description_wd AS description, r.wikidata_id AS wikidata_id, r.source AS source
+RESULT: [{"name": "Antoine de Saint-Exupery", "place": "Lyon", "birth_date": "1900-06-29", "description": null, "wikidata_id": "Q456", "source": "wikidata"}]
+ANSWER: Antoine de Saint-Exupery was born on June 29, 1900, in Lyon. This information comes from Wikidata.
+Source: Wikidata (external knowledge base, source = 'wikidata'), not the book.
+TIME 31.1s TOKENS {'prompt': 2394, 'output': 70, 'schema_chars': 6448}
+
+### Q3 Relationship (inferred, R1): Did the Little Prince meet the King?
+CYPHER: MATCH (p:Character {name: 'The Little Prince'})-[m:MET]->(k:Character {name: 'The King'})
+RETURN p.name AS who, k.name AS met, m.inferred AS inferred, m.rule AS rule
+RESULT: [{"who": "The Little Prince", "met": "The King", "inferred": true, "rule": "R1: VISITED(c,p) AND LIVES_ON(i,p) AND Inhabitant(i) => MET(c,i)"}]
+ANSWER: Yes, the Little Prince met the King. This relationship is inferred based on the rule that if a character visits another and the latter lives on a planet, they are considered to have met.
+Source: this answer was produced by the graph's inference rules (inferred = true).
+TIME 29.9s TOKENS {'prompt': 2389, 'output': 51, 'schema_chars': 6448}
+
+### Q4 Relationship (chained rules R2+R3): Did the Little Prince visit the Sahara Desert?
+CYPHER: MATCH (p:Character {name: 'The Little Prince'})-[v:VISITED]->(s:EarthPlace {name: 'Sahara Desert'})
+RETURN p.name AS who, s.name AS visited, v.inferred AS inferred, v.rule AS rule, v.via AS via
+RESULT: [{"who": "The Little Prince", "visited": "Sahara Desert", "inferred": true, "rule": "R3: VISITED(c,x) AND LOCATED_ON(x,y) => VISITED(c,y)", "via": "The Well"}]
+ANSWER: Yes, the Little Prince visited the Sahara Desert, inferred through the rule "R3: VISITED(c,x) AND LOCATED_ON(x,y) => VISITED(c,y)". He visited it via The Well.
+Source: this answer was produced by the graph's inference rules (inferred = true).
+TIME 31.0s TOKENS {'prompt': 2390, 'output': 61, 'schema_chars': 6448}
+
+### Q5 Path-finding (4 hops): How is Elizabeth Reynal connected to the Lamplighter?
+CYPHER: MATCH p = shortestPath((x {name: 'Elizabeth Reynal'})-[*..6]-(y {name: 'The Lamplighter'}))
+WHERE all(r IN relationships(p) WHERE type(r) <> 'INSTANCE_OF')
+RETURN [r IN relationships(p) | startNode(r).name + ' -[' + type(r) + ']-> ' + endNode(r).name] AS steps
+RESULT: [{"steps": ["Elizabeth Reynal -[ENCOURAGED]-> Antoine de Saint-Exupery", "Antoine de Saint-Exupery -[INSPIRED]-> The Narrator", "The Little Prince -[MET]-> The Narrator", "The Little Prince -[MET]-> The Lamplighter"]}]
+ANSWER: Elizabeth Reynal encouraged Antoine de Saint-Exupery, who inspired The Narrator. The Little Prince met The Narrator and The Lamplighter. This information is derived directly from the database result.
+Source: explicit relationships written in the book (no inferred relationship was used).
+TIME 38.4s TOKENS {'prompt': 2393, 'output': 83, 'schema_chars': 6448}
+
+### Q6 Path-finding (4 hops): How is Leon Werth connected to the Geographer?
+CYPHER: MATCH p = shortestPath((x {name: 'Leon Werth'})-[*..6]-(y {name: 'The Geographer'}))
+WHERE all(r IN relationships(p) WHERE type(r) <> 'INSTANCE_OF')
+RETURN [r IN relationships(p) | startNode(r).name + ' -[' + type(r) + ']-> ' + endNode(r).name] AS steps
+RESULT: [{"steps": ["Antoine de Saint-Exupery -[FRIEND_OF]-> Leon Werth", "Antoine de Saint-Exupery -[INSPIRED]-> The Narrator", "The Narrator -[VISITED]-> Earth", "The Geographer -[RECOMMENDED]-> Earth"]}]
+ANSWER: Leon Werth is connected to the Geographer through Antoine de Saint-Exupery, who is a friend of Leon Werth and inspired the Narrator. The Geographer recommended Earth, which the Narrator visited. This information is derived directly from the database result.
+Source: explicit relationships written in the book (no inferred relationship was used).
+TIME 39.5s TOKENS {'prompt': 2392, 'output': 82, 'schema_chars': 6448}
+
+### Q7 Listing: Which planets did the Little Prince visit, in order?
+CYPHER: MATCH (p:Character {name: 'The Little Prince'})-[:VISITED]->(pl:Planet)
+RETURN pl.name AS planet, pl.visit_order AS order ORDER BY pl.visit_order
+RESULT: [{"planet": "Planet of the King", "order": 1}, {"planet": "Planet of the Conceited Man", "order": 2}, {"planet": "Planet of the Tippler", "order": 3}, {"planet": "Planet of the Businessman", "order": 4}, {"planet": "Planet of the Lamplighter", "order": 5}, {"planet": "Planet of the Geographer", "ord
+ANSWER: The Little Prince visited the planets in the following order: Planet of the King, Planet of the Conceited Man, Planet of the Tippler, Planet of the Businessman, Planet of the Lamplighter, Planet of the Geographer, and Earth.
+Source: explicit relationships written in the book (no inferred relationship was used).
+TIME 39.4s TOKENS {'prompt': 4941, 'output': 87, 'schema_chars': 6448}
+
+### Q8 Listing: Which drawings did the narrator make and what does each one show?
+CYPHER: MATCH (n:Character {name: 'The Narrator'})-[m:MADE]->(o:Object)
+RETURN o.name AS drawing, o.description AS shows, m.inferred AS inferred, m.rule AS rule
+RESULT: []
+ANSWER: The graph does not contain the answer.
+Source: the graph returned no rows for this question.
+TIME 27.2s TOKENS {'prompt': 2394, 'output': 45, 'schema_chars': 6448}
+
+### Q9 Comparison: Who has more relationships in the graph, the Fox or the Snake?
+CYPHER: MATCH (f:Character {name: 'The Fox'}), (s:Character {name: 'The Snake'})
+RETURN 
+  f.name AS fox, 
+  COUNT { (f)-[r]-() WHERE type(r) <> 'INSTANCE_OF' } AS fox_relationships, 
+  s.name AS snake, 
+  COUNT { (s)-[r]-() WHERE type(r) <> 'INSTANCE_OF' } AS snake_relationships
+RESULT: [{"fox": "The Fox", "fox_relationships": 5, "snake": "The Snake", "snake_relationships": 3}]
+ANSWER: The Fox has more relationships in the graph than the Snake, with 5 relationships compared to 3. This information is derived directly from the database result.
+Source: explicit relationships written in the book (no inferred relationship was used).
+TIME 33.4s TOKENS {'prompt': 2395, 'output': 91, 'schema_chars': 6448}
+
+### Q10 Comparison (Wikidata): Who was born earlier, Antoine de Saint-Exupery or Consuelo de Saint-Exupery?
+CYPHER: MATCH (a:RealPerson {name: 'Antoine de Saint-Exupery'})-[:BORN_IN {source: 'wikidata'}]->(:RealPlace)
+MATCH (c:RealPerson {name: 'Consuelo de Saint-Exupery'})-[:BORN_IN {source: 'wikidata'}]->(:RealPlace)
+RETURN a.name AS antoine, a.birth_date AS antoine_birth, c.name AS consuelo, c.birth_date AS consuelo_birth, 
+       CASE WHEN a.birth_date < c.birth_date THEN 'Antoine' ELSE 'Consuelo' END AS born_earlier
+RESULT: [{"antoine": "Antoine de Saint-Exupery", "antoine_birth": "1900-06-29", "consuelo": "Consuelo de Saint-Exupery", "consuelo_birth": "1901-04-10", "born_earlier": "Antoine"}]
+ANSWER: Antoine de Saint-Exupery was born earlier than Consuelo de Saint-Exupery. This information comes from Wikidata.
+Source: explicit relationships written in the book (no inferred relationship was used).
+TIME 42.7s TOKENS {'prompt': 2404, 'output': 133, 'schema_chars': 6448}

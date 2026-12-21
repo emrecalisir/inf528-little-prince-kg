@@ -2,3 +2,6 @@ neo4j>=5
 rdflib>=7
 rdflib-neo4j>=1.1
 anthropic  # optional, only for the Claude backend
+matplotlib  # optional, figures only
+networkx  # optional, figures only
+scipy  # optional, figures only

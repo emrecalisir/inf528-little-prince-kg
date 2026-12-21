@@ -1,0 +1,30 @@
+Node labels and their properties:
+  (:Animal) properties: description, name
+  (:Character) properties: count, description, description_wd, instance_of, name, role, wikidata_id
+  (:Flower) properties: count, description, description_wd, instance_of, name, wikidata_id
+  (:Organization) properties: country_label, description_wd, inception, instance_of, name, type, wikidata_id
+  (:RealPerson) properties: birth_date, born, citizenship, death_date, description, description_wd, died, instance_of, name, nationality, occupation, occupation_wd, wikidata_id
+  (:RealPlace) properties: area_km2, country_label, description, description_wd, inception, instance_of, name, population, source, wikidata_id
+  (:Work) properties: country_of_origin, description, description_wd, instance_of, language, name, original_title, pages, publication_date, wikidata_id, year
+Note: nodes also carry the labels of their parent classes, e.g. an Inhabitant is also a Character, a Planet is also a Place.
+Relationship patterns (direction matters):
+  (:RealPerson)-[:BORN_IN]->(:RealPlace)  relationship properties: source
+  (:Work)-[:DEDICATED_TO]->(:RealPerson)
+  (:RealPerson)-[:DIED_IN]->(:RealPlace)  relationship properties: source
+  (:RealPerson)-[:ENCOURAGED]->(:RealPerson)
+  (:RealPerson)-[:FRIEND_OF]->(:RealPerson)
+  (:RealPerson)-[:ILLUSTRATED]->(:Work)
+  (:RealPerson)-[:INSPIRED]->(:Animal)
+  (:RealPerson)-[:INSPIRED]->(:Character)
+  (:RealPerson)-[:INSPIRED]->(:Flower)
+  (:RealPerson)-[:LIVED_IN]->(:RealPlace)
+  (:RealPerson)-[:MARRIED_TO]->(:RealPerson)
+  (:RealPerson)-[:OWNED]->(:Work)
+  (:RealPerson)-[:PARENT_OF]->(:RealPerson)
+  (:RealPerson)-[:STAYED_IN]->(:RealPlace)  relationship properties: weeks, year
+  (:RealPerson)-[:WORKED_AT]->(:Organization)
+  (:RealPerson)-[:WROTE]->(:Work)
+Each story node is also linked to its ontology class: (n)-[:INSTANCE_OF]->(c:Class {label: 'Inhabitant'}).
+Relationships may have the property inferred: false (written in the book) or true (created by an inference rule, with properties rule and via).
+Data from Wikidata: nodes with a wikidata_id have extra properties taken from Wikidata (e.g. birth_date, death_date, citizenship, publication_date, description_wd); relationships with source: 'wikidata' (BORN_IN, DIED_IN, COUNTRY) come from Wikidata.
+Exact node names: Antoine de Saint-Exupery

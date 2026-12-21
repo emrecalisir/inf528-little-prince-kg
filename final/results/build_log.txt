@@ -1,0 +1,236 @@
+292 triples written to /Users/emrecalisir/masterrr/inf528-little-prince-kg/final/ontology/little_prince_full.ttl
+
+========== empty the database
+--- MATCH (n) DETACH DELETE n
+(nodes +0 -47, rels +0 -106, props 0)
+
+========== 01 LPG
+--- CREATE (prince:Character {name: 'The Little Prince', role: 'protagonist', description: 'A 
+(nodes +61 -0, rels +101 -0, props 156)
+
+========== ontology
+Uniqueness constraint on :Resource(uri) found. 
+                
+                
+The store is now: Open
+The store is now: Closed
+IMPORTED 292 TRIPLES
+
+========== 02 INSTANCE_OF
+--- MATCH (n) WHERE NOT n:Resource MATCH (c:Resource:Class) WHERE c.label IN labels(n) AND NOT
+(nodes +0 -0, rels +61 -0, props 0)
+--- MATCH (n) WHERE NOT n:Resource OPTIONAL MATCH (n)-[:INSTANCE_OF]->(c:Class) RETURN c.label
+class | nodes
+Animal | 5
+Artifact | 5
+Asteroid | 1
+Character | 5
+Drawing | 3
+EarthPlace | 4
+Flower | 3
+Inhabitant | 6
+NaturalFeature | 3
+Organization | 2
+Planet | 7
+RealPerson | 10
+RealPlace | 4
+Work | 3
+
+========== 05 Wikidata enrichment
+--- MATCH (n {name: 'The Little Prince (book)'}) SET n.wikidata_id = 'Q25338', n.description_w
+(nodes +0 -0, rels +0 -0, props 6)
+--- MATCH (n {name: 'The Little Prince'}) SET n.wikidata_id = 'Q58185387', n.description_wd = 
+(nodes +0 -0, rels +0 -0, props 3)
+--- MATCH (n {name: 'The Rose'}) SET n.wikidata_id = 'Q58185595', n.description_wd = 'characte
+(nodes +0 -0, rels +0 -0, props 3)
+--- MATCH (n {name: 'Asteroid B-612'}) SET n.wikidata_id = 'Q2877600', n.description_wd = 'fic
+(nodes +0 -0, rels +0 -0, props 4)
+--- MATCH (n {name: 'Earth'}) SET n.wikidata_id = 'Q2', n.description_wd = 'third planet from 
+(nodes +0 -0, rels +0 -0, props 5)
+--- MATCH (n {name: 'Sahara Desert'}) SET n.wikidata_id = 'Q6583', n.description_wd = 'desert 
+(nodes +0 -0, rels +0 -0, props 5)
+--- MATCH (n {name: 'Antoine de Saint-Exupery'}) SET n.wikidata_id = 'Q2908', n.description_wd
+(nodes +0 -0, rels +0 -0, props 7)
+--- MATCH (n {name: 'Consuelo de Saint-Exupery'}) SET n.wikidata_id = 'Q445703', n.description
+(nodes +0 -0, rels +0 -0, props 7)
+--- MATCH (n {name: 'Leon Werth'}) SET n.wikidata_id = 'Q733174', n.description_wd = 'French w
+(nodes +0 -0, rels +0 -0, props 7)
+--- MATCH (n {name: 'Charles Lindbergh'}) SET n.wikidata_id = 'Q1618', n.description_wd = 'Ame
+(nodes +0 -0, rels +0 -0, props 7)
+--- MATCH (n {name: 'Land Morrow Lindbergh'}) SET n.wikidata_id = 'Q117788344', n.description_
+(nodes +0 -0, rels +0 -0, props 5)
+--- MATCH (n {name: 'Charles De Koninck'}) SET n.wikidata_id = 'Q2958855', n.description_wd = 
+(nodes +0 -0, rels +0 -0, props 7)
+--- MATCH (n {name: 'Thomas De Koninck'}) SET n.wikidata_id = 'Q3525034', n.description_wd = '
+(nodes +0 -0, rels +0 -0, props 7)
+--- MATCH (n {name: 'Eugene Reynal'}) SET n.wikidata_id = 'Q5407685', n.description_wd = 'Amer
+(nodes +0 -0, rels +0 -0, props 7)
+--- MATCH (n {name: 'Letter to a Hostage'}) SET n.wikidata_id = 'Q3237012', n.description_wd =
+(nodes +0 -0, rels +0 -0, props 5)
+--- MATCH (n {name: 'Reynal & Hitchcock'}) SET n.wikidata_id = 'Q2147178', n.description_wd = 
+(nodes +0 -0, rels +0 -0, props 5)
+--- MATCH (n {name: 'The Morgan Library & Museum'}) SET n.wikidata_id = 'Q1478423', n.descript
+(nodes +0 -0, rels +0 -0, props 5)
+--- MATCH (n {name: 'New York City'}) SET n.wikidata_id = 'Q60', n.description_wd = 'most popu
+(nodes +0 -0, rels +0 -0, props 7)
+--- MATCH (n {name: 'Asharoken'}) SET n.wikidata_id = 'Q3459881', n.description_wd = 'village 
+(nodes +0 -0, rels +0 -0, props 6)
+--- MATCH (n {name: 'Quebec'}) SET n.wikidata_id = 'Q2145', n.description_wd = 'capital city o
+(nodes +0 -0, rels +0 -0, props 7)
+--- MATCH (n {name: 'Saint-Amour'}) SET n.wikidata_id = 'Q750425', n.description_wd = 'commune
+(nodes +0 -0, rels +0 -0, props 6)
+--- MATCH (n {name: 'The Baobabs'}) SET n.wikidata_id = 'Q157991', n.description_wd = 'genus o
+(nodes +0 -0, rels +0 -0, props 3)
+--- MATCH (n {name: 'Antoine de Saint-Exupery'}) MERGE (p:RealPlace {wikidata_id: 'Q456'}) ON 
+(nodes +1 -0, rels +1 -0, props 4)
+--- MATCH (n {name: 'Antoine de Saint-Exupery'}) MERGE (p:RealPlace {wikidata_id: 'Q3593407'})
+(nodes +1 -0, rels +1 -0, props 4)
+--- MATCH (n {name: 'Consuelo de Saint-Exupery'}) MERGE (p:RealPlace {wikidata_id: 'Q682015'})
+(nodes +1 -0, rels +1 -0, props 4)
+--- MATCH (n {name: 'Consuelo de Saint-Exupery'}) MERGE (p:RealPlace {wikidata_id: 'Q173705'})
+(nodes +1 -0, rels +1 -0, props 4)
+--- MATCH (n {name: 'Leon Werth'}) MERGE (p:RealPlace {wikidata_id: 'Q504853'}) ON CREATE SET 
+(nodes +1 -0, rels +1 -0, props 4)
+--- MATCH (n {name: 'Leon Werth'}) MERGE (p:RealPlace {wikidata_id: 'Q90'}) ON CREATE SET p.na
+(nodes +1 -0, rels +1 -0, props 4)
+--- MATCH (n {name: 'Charles Lindbergh'}) MERGE (p:RealPlace {wikidata_id: 'Q12439'}) ON CREAT
+(nodes +1 -0, rels +1 -0, props 4)
+--- MATCH (n {name: 'Charles Lindbergh'}) MERGE (p:RealPlace {wikidata_id: 'Q6414604'}) ON CRE
+(nodes +1 -0, rels +1 -0, props 4)
+--- MATCH (n {name: 'Land Morrow Lindbergh'}) MERGE (p:RealPlace {wikidata_id: 'Q84'}) ON CREA
+(nodes +1 -0, rels +1 -0, props 4)
+--- MATCH (n {name: 'Charles De Koninck'}) MERGE (p:RealPlace {wikidata_id: 'Q270633'}) ON CRE
+(nodes +1 -0, rels +1 -0, props 4)
+--- MATCH (n {name: 'Charles De Koninck'}) MERGE (p:RealPlace {wikidata_id: 'Q220'}) ON CREATE
+(nodes +1 -0, rels +1 -0, props 4)
+--- MATCH (n {name: 'Thomas De Koninck'}) MERGE (p:RealPlace {wikidata_id: 'Q118958'}) ON CREA
+(nodes +1 -0, rels +1 -0, props 4)
+--- MATCH (n {name: 'Thomas De Koninck'}) MERGE (p:RealPlace {wikidata_id: 'Q24931670'}) ON CR
+(nodes +1 -0, rels +1 -0, props 4)
+--- MATCH (n {name: 'Eugene Reynal'}) MERGE (p:RealPlace {wikidata_id: 'Q60'}) ON CREATE SET p
+(nodes +0 -0, rels +1 -0, props 1)
+--- MATCH (n:RealPlace {name: 'Reynal & Hitchcock'}) MERGE (p:RealPlace {wikidata_id: 'Q30'}) 
+--- MATCH (n:RealPlace {name: 'The Morgan Library & Museum'}) MERGE (p:RealPlace {wikidata_id:
+--- MATCH (n:RealPlace {name: 'New York City'}) MERGE (p:RealPlace {wikidata_id: 'Q30'}) ON CR
+(nodes +1 -0, rels +1 -0, props 4)
+--- MATCH (n:RealPlace {name: 'Asharoken'}) MERGE (p:RealPlace {wikidata_id: 'Q30'}) ON CREATE
+(nodes +0 -0, rels +1 -0, props 1)
+--- MATCH (n:RealPlace {name: 'Quebec'}) MERGE (p:RealPlace {wikidata_id: 'Q16'}) ON CREATE SE
+(nodes +1 -0, rels +1 -0, props 4)
+--- MATCH (n:RealPlace {name: 'Saint-Amour'}) MERGE (p:RealPlace {wikidata_id: 'Q142'}) ON CRE
+(nodes +1 -0, rels +1 -0, props 4)
+
+========== 02 INSTANCE_OF (new Wikidata places)
+--- MATCH (n) WHERE NOT n:Resource MATCH (c:Resource:Class) WHERE c.label IN labels(n) AND NOT
+(nodes +0 -0, rels +16 -0, props 0)
+--- MATCH (n) WHERE NOT n:Resource OPTIONAL MATCH (n)-[:INSTANCE_OF]->(c:Class) RETURN c.label
+class | nodes
+Animal | 5
+Artifact | 5
+Asteroid | 1
+Character | 5
+Drawing | 3
+EarthPlace | 4
+Flower | 3
+Inhabitant | 6
+NaturalFeature | 3
+Organization | 2
+Planet | 7
+RealPerson | 10
+RealPlace | 20
+Work | 3
+
+========== 03 domain/range check
+--- MATCH (s)-[r]->(o) WHERE NOT s:Resource AND NOT o:Resource AND type(r) <> 'INSTANCE_OF' OP
+relationship | domain | range | checked | not_in_ontology | violations
+ACQUIRED | Organization | Work | 1 | 0 | 0
+ATE | Animal | Animal | 1 | 0 | 0
+BIT | Animal | Character | 1 | 0 | 0
+BORN_IN | RealPerson | RealPlace | 8 | 0 | 0
+COUNTRY | RealPlace | RealPlace | 4 | 0 | 0
+COUNTS | Character | NaturalFeature | 1 | 0 | 0
+CRASHED_IN | Character | Place | 1 | 0 | 0
+DEDICATED_TO | Work | RealPerson | 2 | 0 | 0
+DEPICTS | Drawing | Character | 4 | 0 | 0
+DIED_IN | RealPerson | RealPlace | 6 | 0 | 0
+DISCOVERED | Character | Planet | 1 | 0 | 0
+DRAFT_OF | Work | Work | 1 | 0 | 0
+DREW | Character | Drawing | 3 | 0 | 0
+EATS | Animal | NaturalFeature | 1 | 0 | 0
+ENCOURAGED | RealPerson | RealPerson | 1 | 0 | 0
+FOUND | Character | Place | 1 | 0 | 0
+FRIEND_OF | RealPerson | RealPerson | 2 | 0 | 0
+GROWS_IN | Flower | Place | 1 | 0 | 0
+HAS | Planet | Object | 3 | 0 | 0
+ILLUSTRATED | RealPerson | Work | 1 | 0 | 0
+INSPIRED | RealPerson | Character | 5 | 0 | 0
+LIGHTS | Character | Artifact | 1 | 0 | 0
+LIVED_IN | RealPerson | RealPlace | 6 | 0 | 0
+LIVES_ON | Character | Planet | 13 | 0 | 0
+LOCATED_IN | Organization | RealPlace | 1 | 0 | 0
+LOCATED_ON | Place | Place | 4 | 0 | 0
+LOVES | Character | Character | 1 | 0 | 0
+MADE | Character | Artifact | 2 | 0 | 0
+MARRIED_TO | RealPerson | RealPerson | 2 | 0 | 0
+MET | Character | Character | 6 | 0 | 0
+OWNED | RealPerson | Work | 1 | 0 | 0
+PARENT_OF | RealPerson | RealPerson | 2 | 0 | 0
+PROTECTS | Object | Character | 2 | 0 | 0
+PUBLISHED | Organization | Work | 1 | 0 | 0
+RECOMMENDED | Character | Planet | 1 | 0 | 0
+REPAIRED | Character | Artifact | 1 | 0 | 0
+RESEMBLES | Character | Character | 1 | 0 | 0
+SELLS | Character | Artifact | 1 | 0 | 0
+STAYED_IN | RealPerson | RealPlace | 1 | 0 | 0
+TAMED | Character | Character | 2 | 0 | 0
+TAUGHT | Character | Character | 1 | 0 | 0
+TENDS | Character | NaturalFeature | 2 | 0 | 0
+VISITED | Character | Place | 11 | 0 | 0
+WANTS | Character | Character | 1 | 0 | 0
+WORKED_AT | RealPerson | Organization | 1 | 0 | 0
+WRITTEN_IN | Work | RealPlace | 2 | 0 | 0
+WROTE | RealPerson | Work | 3 | 0 | 0
+--- MATCH (s)-[r]->(o) WHERE NOT s:Resource AND NOT o:Resource AND type(r) <> 'INSTANCE_OF' MA
+subject | relationship | object | domain_check | range_check
+
+========== 04 inference rules
+--- MATCH ()-[r:MET|VISITED|LOCATED_ON]->() WHERE r.inferred IS NULL SET r.inferred = false
+(nodes +0 -0, rels +0 -0, props 21)
+--- MATCH (a)-[:LOCATED_ON*2..]->(c) WHERE a <> c AND NOT EXISTS { MATCH (a)-[:LOCATED_ON]->(c
+place | located_on | rule
+The Well | Earth | R2
+(nodes +0 -0, rels +1 -0, props 2)
+--- MATCH (c)-[:VISITED]->(x)-[:LOCATED_ON]->(y) WHERE NOT EXISTS { MATCH (c)-[:VISITED]->(y) 
+visitor | visited | via | rule
+The Narrator | Earth | The Well | R3
+The Narrator | Sahara Desert | The Well | R3
+The Little Prince | Sahara Desert | The Well | R3
+(nodes +0 -0, rels +3 -0, props 9)
+--- MATCH (c)-[:VISITED]->(p:Planet)<-[:LIVES_ON]-(i) MATCH (i)-[:INSTANCE_OF]->(:Resource:Cla
+visitor | met | via | rule
+The Little Prince | The King | Planet of the King | R1
+The Little Prince | The Tippler | Planet of the Tippler | R1
+The Little Prince | The Geographer | Planet of the Geographer | R1
+The Little Prince | The Lamplighter | Planet of the Lamplighter | R1
+The Little Prince | The Businessman | Planet of the Businessman | R1
+The Little Prince | The Conceited Man | Planet of the Conceited Man | R1
+(nodes +0 -0, rels +6 -0, props 18)
+--- MATCH ()-[r]->() WHERE r.inferred = true RETURN type(r) AS relationship, count(*) AS infer
+relationship | inferred_relationships
+LOCATED_ON | 1
+MET | 6
+VISITED | 3
+
+========== totals
+--- MATCH (n) WHERE NOT n:Resource RETURN count(n) AS story_nodes
+story_nodes
+77
+
+========== totals
+--- MATCH (a)-[r]->(b) WHERE NOT a:Resource AND NOT b:Resource AND type(r) <> 'INSTANCE_OF' RE
+provenance | relationships
+inferred | 10
+explicit | 101
+wikidata | 18
+
+exported -> /Users/emrecalisir/masterrr/inf528-little-prince-kg/final/cypher/export_full_graph.cypher

@@ -59,14 +59,19 @@ def get_schema(driver, db: str | None = None) -> str:
     lines = ["Node labels and their properties:"]
     for r in labels:
         lines.append(f"  (:{r['label']}) properties: {', '.join(sorted(r['props']))}")
-    lines.append("Note: an Inhabitant node also has the label Character; a Planet node also has the label Place.")
+    lines.append("Note: nodes also carry the labels of their parent classes, e.g. an Inhabitant is also a Character, "
+                 "a Planet is also a Place.")
     lines.append("Relationship patterns (direction matters):")
     for r in patterns:
         extra = f"  relationship properties: {', '.join(sorted(r['props']))}" if r["props"] else ""
         lines.append(f"  (:{r['from']})-[:{r['rel']}]->(:{r['to']}){extra}")
     lines.append("Each story node is also linked to its ontology class: (n)-[:INSTANCE_OF]->(c:Class {label: 'Inhabitant'}).")
-    lines.append("MET relationships have the property inferred: false (written in the book) or true "
-                 "(created by the inference rule R1, with properties rule and via).")
+    lines.append("Relationships may have the property inferred: false (written in the book) or true "
+                 "(created by an inference rule, with properties rule and via).")
+    if any(r["rel"] in ("BORN_IN", "DIED_IN", "COUNTRY") for r in patterns):
+        lines.append("Data from Wikidata: nodes with a wikidata_id have extra properties taken from Wikidata "
+                     "(e.g. birth_date, death_date, citizenship, publication_date, description_wd); "
+                     "relationships with source: 'wikidata' (BORN_IN, DIED_IN, COUNTRY) come from Wikidata.")
     lines.append("Exact node names: " + "; ".join(r["name"] for r in names))
     return "\n".join(lines)
 
@@ -84,6 +89,8 @@ def run_cypher(driver, cypher: str, db: str | None = None) -> list[dict]:
 
 # --------------------------------------------------------------------------- LLM backends
 
+LAST_USAGE: dict = {}  # token counts of the last Ollama call (prompt_tokens, output_tokens)
+
 
 def llm_ollama(prompt: str, model: str = "qwen3:8b") -> str:
     body = json.dumps({
@@ -94,7 +101,9 @@ def llm_ollama(prompt: str, model: str = "qwen3:8b") -> str:
     req = urllib.request.Request(os.environ.get("OLLAMA_URL", "http://localhost:11434") + "/api/chat",
                                  data=body, headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=300) as resp:
-        return json.loads(resp.read())["message"]["content"]
+        data = json.loads(resp.read())
+    LAST_USAGE.update(prompt_tokens=data.get("prompt_eval_count", 0), output_tokens=data.get("eval_count", 0))
+    return data["message"]["content"]
 
 
 def llm_anthropic(prompt: str, model: str = "claude-sonnet-5-5") -> str:
@@ -128,7 +137,9 @@ Rules:
 - Match nodes by their exact name, e.g. (p:Character {{name: 'The Little Prince'}}).
 - Read-only query: no CREATE, MERGE, SET or DELETE.
 - Return readable values (names, properties), not whole nodes.
-- When the answer uses a MET relationship, also return its `inferred` property (and `rule` if inferred).
+- When the answer uses a MET, VISITED or LOCATED_ON relationship, also return its `inferred` property (and `rule` if inferred).
+- When the answer uses Wikidata data, return the relationship's `source` property, or name the returned
+  Wikidata properties as they are (e.g. RETURN a.birth_date AS birth_date).
 - Do not use the ontology nodes (:Resource, :Class) unless the question is about classes.
 - Output only the Cypher query, without explanation or markdown fences.
 {extra_rules}{error_hint}
@@ -141,9 +152,13 @@ EXTRA_RULES_V2 = """- To read a relationship's properties, give the relationship
 - Use Neo4j 5 syntax: COUNT { (n)--() } to count relationships, not size((n)--()).
   When counting a character's relationships, leave out the ontology link: COUNT { (n)-[r]-() WHERE type(r) <> 'INSTANCE_OF' }.
 - For "how is X connected to Y" questions use
-  MATCH p = shortestPath((x {name: 'X'})-[*..4]-(y {name: 'Y'}))
-  RETURN [r IN relationships(p) | startNode(r).name + ' -[' + type(r) + ']-> ' + endNode(r).name] AS steps
+  MATCH p = shortestPath((x {name: 'X'})-[*..6]-(y {name: 'Y'}))
+  WHERE all(r IN relationships(p) WHERE type(r) <> 'INSTANCE_OF')
+  RETURN [r IN relationships(p) | startNode(r).name + ' -[' + type(r) + ']-> ' + endNode(r).name] AS steps,
+         [r IN relationships(p) | coalesce(r.inferred, false)] AS inferred,
+         [r IN relationships(p) | coalesce(r.source, 'book')] AS source
   (each step keeps the real direction of the relationship)
+- For "who is X" questions also return X.description (and X.role if it exists).
 - For "what is the relationship between X and Y" match any relationship in both directions:
   MATCH (x {name: 'X'})-[r]-(y {name: 'Y'}) RETURN startNode(r).name AS from, type(r) AS relationship, endNode(r).name AS to
 
@@ -167,29 +182,58 @@ Provenance computed from the result: {provenance}
 Rules:
 - Use only facts in the result. If the result is empty, say that the graph does not contain the answer.
 - A row means the relationship EXISTS. inferred = false means it is written in the book;
-  inferred = true means the inference rule created it. inferred = false never means "did not happen".
+  inferred = true means an inference rule created it. inferred = false never means "did not happen".
+- If the provenance includes wikidata, say in the answer that this information comes from Wikidata.
 - Answer in 1-4 sentences. Do not add a "Source" line: it is added automatically.
 Answer:"""
 
 SOURCE_LINE = {
     "explicit": "Source: explicit relationships written in the book (no inferred relationship was used).",
-    "inferred": "Source: this answer was produced by the graph's inference rule R1 (inferred = true).",
-    "mixed": "Source: partly explicit relationships from the book and partly the graph's inference rule R1 "
-             "(rows with inferred = true come from the rule).",
+    "inferred": "Source: this answer was produced by the graph's inference rules (inferred = true).",
+    "mixed": "Source: partly explicit relationships from the book and partly the graph's inference rules "
+             "(rows with inferred = true come from a rule).",
+    "wikidata": "Source: Wikidata (external knowledge base, source = 'wikidata'), not the book.",
     "none": "Source: the graph returned no rows for this question.",
 }
 
+# properties that only exist because of the Wikidata enrichment
+WIKIDATA_KEYS = ("wikidata", "birth_date", "death_date", "citizenship", "description_wd", "publication_date",
+                 "population", "area_km2", "occupation_wd", "language", "instance_of", "country_label",
+                 "country_of_origin", "inception", "born_in", "died_in")
 
-def provenance(rows: list[dict]) -> str:
-    """explicit / inferred / mixed, read from the `inferred` values in the result (not left to the LLM)."""
+
+def _flat(v):
+    return [x for item in v for x in _flat(item)] if isinstance(v, list) else [v]
+
+
+def provenance(rows: list[dict], cypher: str = "") -> str:
+    """explicit / inferred / mixed / wikidata (+ combinations), read from the result and the query, not left to the LLM.
+    A Wikidata value is recognised by its column name, by source = 'wikidata' in the result, or by a Wikidata
+    property used in the Cypher query (e.g. a.birth_date returned under another name)."""
     if not rows:
         return "none"
-    flags = [v for r in rows for k, v in r.items() if "inferred" in k.lower() and isinstance(v, bool)]
+    flags = [x for r in rows for k, v in r.items() if "inferred" in k.lower()
+             for x in _flat(v) if isinstance(x, bool)]
+    wiki = any((("source" in k.lower() and "wikidata" in _flat(v)) or any(w in k.lower() for w in WIKIDATA_KEYS))
+               and v not in (None, "", [])
+               for r in rows for k, v in r.items())
+    wiki = wiki or bool(re.search(r"\.(" + "|".join(k for k in WIKIDATA_KEYS if k != "wikidata") + r")\b", cypher or ""))
     if any(flags) and not all(flags):
-        return "mixed"
-    if flags and all(flags):
-        return "inferred"
-    return "explicit"
+        base = "mixed"
+    elif flags and all(flags):
+        base = "inferred"
+    else:
+        base = "explicit"
+    if wiki:
+        return "wikidata" if base == "explicit" else f"{base}+wikidata"
+    return base
+
+
+def source_line(prov: str) -> str:
+    if "+" in prov:
+        a, b = prov.split("+")
+        return SOURCE_LINE[a] + " " + SOURCE_LINE[b].replace("Source: ", "Also: ")
+    return SOURCE_LINE[prov]
 
 
 def clean_cypher(text: str) -> str:
@@ -209,11 +253,49 @@ who whom what which when where why how many much more most than then there their
 those meet meets met meeting visit visits visited visiting live lives lived living on planet planets order relationship
 relationships connected connection between same type kind special inferred explicit written book graph character
 characters list all any some each every count compare comparison number people person did tell give show say said
+born died earlier later older younger first last made make drew drawings drawing wrote written each one
 little prince""".split())
 
 
 def _sim(a: str, b: str) -> float:
     return SequenceMatcher(None, a.lower(), b.lower()).ratio()
+
+
+def prune_schema(schema: str, keep_names: list[str], name_labels: dict, question: str) -> str:
+    """Schema pruning: keep only the schema lines relevant to this question.
+
+    Kept: the label lines and relationship patterns that touch the labels of the nodes named in the
+    question, patterns whose relationship type matches a word of the question (e.g. 'born' -> BORN_IN),
+    the general notes, and only the node names used in the question. Falls back to the full schema
+    when the question names no node."""
+    if not keep_names:
+        return schema
+    labels = {l for n in keep_names for l in name_labels.get(n, [])}
+    stems = {w.lower().strip("?.,!'\"")[:4] for w in question.split() if len(w) > 3}
+    out, kept_labels = [], set(labels)
+    lines = schema.split("\n")
+    for line in lines:
+        m = re.match(r"\s*\(:(\w+)\)-\[:(\w+)\]->\(:(\w+)\)", line)
+        if m:
+            a, rel, b = m.groups()
+            rel_words = {w[:4] for w in rel.lower().split("_") if len(w) > 2}
+            if a in labels or b in labels or rel_words & stems:
+                out.append(line)
+                kept_labels |= {a, b}
+    result = []
+    for line in lines:
+        lm = re.match(r"\s*\(:(\w+)\) properties:", line)
+        if lm:
+            if lm.group(1) in kept_labels:
+                result.append(line)
+        elif re.match(r"\s*\(:\w+\)-\[", line):
+            if line in out:
+                result.append(line)
+        elif line.startswith("Exact node names:"):
+            result.append("Exact node names: " + "; ".join(keep_names))
+        else:
+            result.append(line)
+    return "\n".join(result)
 
 
 def link_entities(question: str, names: list[str], auto=0.8, margin=0.15, floor=0.5) -> dict:
@@ -248,7 +330,7 @@ def link_entities(question: str, names: list[str], auto=0.8, margin=0.15, floor=
             linked.append((w + (" " + words[i + 1] if used_pair.get(n1) else ""), n1, s1))
             if used_pair.get(n1):
                 skip.add(i + 1)
-        elif s1 >= floor:
+        elif s1 >= floor and w[:1].isupper():  # ask back only for capitalised words (names), not for 'born
             ambiguous.append((w, [(n, sc) for sc, n in cands[:3] if sc >= floor]))
     return {"linked": linked, "ambiguous": ambiguous}
 
@@ -263,7 +345,8 @@ def subgraph(driver, names: list[str], db: str | None = None, limit: int = 25) -
         names=names, database_=db, routing_=RoutingControl.READ)
     rels, _, _ = driver.execute_query(
         """MATCH (a)-[r]->(b) WHERE a.name IN $names AND b.name IN $names AND type(r) <> 'INSTANCE_OF'
-           RETURN a.name AS a, type(r) AS t, b.name AS b, coalesce(r.inferred, false) AS inferred, r.via AS via""",
+           RETURN a.name AS a, type(r) AS t, b.name AS b, coalesce(r.inferred, false) AS inferred, r.via AS via,
+                  r.source AS source""",
         names=names, database_=db, routing_=RoutingControl.READ)
     return {"nodes": [dict(r) for r in nodes], "edges": [dict(r) for r in rels]}
 
@@ -306,18 +389,21 @@ class Turn:
     answer: str = ""
     timings: dict = field(default_factory=dict)
     linking: dict = field(default_factory=dict)  # seconds per step: text2cypher, neo4j, answer
+    tokens: dict = field(default_factory=dict)  # prompt / output tokens of the Text2Cypher step (Ollama)
 
 
 class GraphRAGChatbot:
     def __init__(self, driver, backend: str = "ollama", db: str | None = None, max_retries: int = 1,
-                 prompt_version: int = 2):
+                 prompt_version: int = 2, schema_mode: str = "full"):
         self.driver, self.db, self.max_retries = driver, db or default_db(), max_retries
+        self.schema_mode = schema_mode  # "full" or "pruned" (only the schema relevant to the question)
         self.llm = BACKENDS[backend]
         self.schema = get_schema(driver, db)
         self.extra_rules = EXTRA_RULES_V2 if prompt_version >= 2 else ""
-        recs, _, _ = driver.execute_query("MATCH (n) WHERE NOT n:Resource RETURN n.name AS name",
+        recs, _, _ = driver.execute_query("MATCH (n) WHERE NOT n:Resource RETURN n.name AS name, labels(n) AS labels",
                                           database_=self.db, routing_=RoutingControl.READ)
         self.names = [r["name"] for r in recs]
+        self.name_labels = {r["name"]: r["labels"] for r in recs}
 
     def ask(self, question: str) -> Turn:
         turn, hint = Turn(question), ""
@@ -332,12 +418,22 @@ class GraphRAGChatbot:
             hint += f"\nEntity linking: in this question '{word}' means the node named '{name}'.\n"
         tm = turn.timings
         tm.update(text2cypher=0.0, neo4j=0.0, answer=0.0)
+        schema = self.schema
+        if self.schema_mode == "pruned":
+            q = question.lower()
+            named = [n for n in self.names if n.lower().replace("the ", "", 1) in q]
+            named = [n for n in named if not any(n != m and n.lower() in m.lower() for m in named)]
+            named += [name for _, name, _ in turn.linking["linked"]]
+            schema = prune_schema(self.schema, list(dict.fromkeys(named)), self.name_labels, question)
+        turn.tokens.update(prompt=0, output=0, schema_chars=len(schema))
         for _ in range(self.max_retries + 1):
             t0 = time.time()
-            cypher = clean_cypher(self.llm(TEXT2CYPHER.format(schema=self.schema, question=question,
+            cypher = clean_cypher(self.llm(TEXT2CYPHER.format(schema=schema, question=question,
                                                               extra_rules=self.extra_rules,
                                                               error_hint=hint)))
             tm["text2cypher"] += time.time() - t0
+            turn.tokens["prompt"] += LAST_USAGE.get("prompt_tokens", 0)
+            turn.tokens["output"] += LAST_USAGE.get("output_tokens", 0)
             t0 = time.time()
             try:
                 rows = run_cypher(self.driver, cypher, self.db)
@@ -354,12 +450,12 @@ class GraphRAGChatbot:
         else:
             turn.answer = "I could not build a working Cypher query for this question."
             return turn
-        prov = provenance(turn.result)
+        prov = provenance(turn.result, turn.cypher)
         t0 = time.time()
         answer = self.llm(ANSWER.format(question=question, cypher=turn.cypher, provenance=prov,
                                         result=json.dumps(turn.result, default=str))).strip()
         answer = re.sub(r"<think>.*?</think>", "", answer, flags=re.S).strip()
         answer = re.sub(r"\n*Source:.*$", "", answer, flags=re.S | re.I).strip()
         tm["answer"] = time.time() - t0
-        turn.answer = f"{answer}\n{SOURCE_LINE[prov]}"
+        turn.answer = f"{answer}\n{source_line(prov)}"
         return turn

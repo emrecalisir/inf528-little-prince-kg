@@ -1,0 +1,88 @@
+<!DOCTYPE html><html><head><meta charset='utf-8'><title>INF528 Final - The Little Prince</title><style>@page { size: 13.333in 7.5in; margin: 0; }
+body { margin: 0; font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; color: #1F2A44; }
+.slide { width: 13.333in; height: 7.5in; box-sizing: border-box; padding: 0.55in 0.7in; page-break-after: always; position: relative; overflow: hidden; }
+.slide h2.t { font-size: 30pt; margin: 0 0 0.25in; color: #1F2A44; border-bottom: 3px solid #E9A23B; padding-bottom: 6px; }
+.slide.title { background: radial-gradient(circle at 70% 30%, #26365f, #0f1730 70%); color: #fff; }
+.titlebox { position: absolute; left: 0.8in; top: 2.0in; width: 7.4in; }
+.titlebox h1 { font-size: 40pt; margin: 0 0 10px; } .titlebox h2 { font-size: 22pt; font-weight: 400; color: #E9C46A; margin: 0 0 30px; }
+.titlebox p { font-size: 15pt; line-height: 1.5; color: #dfe5f2; }
+.cover { position: absolute; right: 0.9in; top: 0.9in; height: 5.2in; border-radius: 6px; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
+.credit { position: absolute; right: 0.9in; bottom: 0.45in; font-size: 9pt; color: #aab3c8; }
+table { border-collapse: collapse; width: 100%; font-size: 13pt; } table.big { font-size: 15pt; }
+td, th { border-bottom: 1px solid #d5d9e2; padding: 6px 8px; text-align: left; vertical-align: top; } th { background: #eef1f7; }
+ul { font-size: 17pt; line-height: 1.45; } li { margin-bottom: 6px; }
+.note { font-size: 13pt; color: #4b5563; margin-top: 16px; }
+.cols { display: flex; gap: 0.5in; } .cols > div { flex: 1; }
+pre.tree { font-size: 15pt; line-height: 1.35; background: #f6f7fb; padding: 14px 18px; border-radius: 8px; }
+.chain { font-size: 16pt; background: #f6f7fb; padding: 8px 14px; border-radius: 8px; margin: 10px 0; }
+.chain span { color: #6b7280; font-size: 12pt; margin: 0 6px; }
+.flow { font-size: 17pt; background: #fff4d6; padding: 12px 16px; border-radius: 8px; }
+.kpi { font-size: 54pt; font-weight: 700; margin: 10px 0 0; color: #1F2A44; } .kpilabel { font-size: 15pt; margin: 0 0 18px; color: #4b5563; }
+.red { color: #D7263D; font-weight: 600; } .green { color: #1e7a3c; font-weight: 600; }
+img.full { width: 100%; height: 6.0in; object-fit: contain; }
+.num { position: absolute; right: 0.5in; bottom: 0.3in; font-size: 10pt; color: #9aa3b5; }</style></head><body><section class="slide title"><div class="titlebox"><h1>Scaling the Knowledge Graph</h1>
+<h2>A full-scale GraphRAG system for <i>The Little Prince</i></h2>
+<p>INF 528 · Final Project · Topic 7<br>Emre Çalışır (26421004) · Galatasaray University · December 2026</p></div>
+<img class="cover" src="file:///Users/emrecalisir/masterrr/inf528-little-prince-kg/figures/images/cover_first_edition.jpg"><p class="credit">Cover of the 1943 first edition (Reynal &amp; Hitchcock), low-resolution, for discussion</p></section><section class="slide"><h2 class="t">From Assignment 4 to the final project</h2><table class="big"><tr><th></th><th>Assignment 4</th><th>Final project</th><th>1-person minimum</th></tr>
+<tr><td>Source text</td><td>~5 pages (Plot, Inspirations)</td><td>whole article, ~11,000 words</td><td>full topic</td></tr>
+<tr><td>Hand-written nodes / relationships</td><td>29 / 43</td><td><b>61 / 101</b></td><td>25 / 40</td></tr>
+<tr><td>Ontology classes (levels)</td><td>5 (2)</td><td><b>16 (3)</b></td><td>4-5 (2)</td></tr>
+<tr><td>Inference rules / inferred relationships</td><td>1 / 6</td><td><b>3 chained / 10</b></td><td>1</td></tr>
+<tr><td>Wikidata</td><td>-</td><td><b>22 nodes linked, 18 relationships</b></td><td>optional</td></tr>
+<tr><td>Test set</td><td>8 questions</td><td><b>10 with gold answers</b></td><td>8</td></tr>
+<tr><td>Performance</td><td>-</td><td><b>indexing + schema pruning</b></td><td>indexing</td></tr></table>
+<p class="note">Architecture: LPG → Ontology/Inference → GraphRAG chatbot → Evaluation → Performance optimization</p><div class="num">2</div></section><section class="slide"><h2 class="t">The final Knowledge Graph</h2><img class="full" src="file:///Users/emrecalisir/masterrr/inf528-little-prince-kg/final/report/full_graph.png"><div class="num">3</div></section><section class="slide"><h2 class="t">Ontology: 16 classes on three levels</h2><div class="cols"><div><pre class="tree">Character
+ ├─ Inhabitant   (the six adults)
+ ├─ Animal       (Fox, Snake, Sheep ...)
+ └─ Flower       (Rose, Desert Flower ...)
+Place
+ ├─ Planet
+ │   └─ Asteroid (B-612)
+ └─ EarthPlace   (Sahara, Well ...)
+Object
+ ├─ Drawing  ├─ Artifact  └─ NaturalFeature
+RealPerson · RealPlace · Work · Organization</pre></div>
+<div><ul><li>RDFS in Turtle with rdflib, loaded with rdflib-neo4j (292 triples)</li>
+<li>48 relationship types, each with a <b>domain</b> (from which class) and a <b>range</b> (to which class)</li>
+<li>Each node → its most specific class with INSTANCE_OF</li>
+<li>Domain/range check over all 119 explicit + Wikidata relationships: <b>0 violations</b></li></ul></div></div><div class="num">4</div></section><section class="slide"><h2 class="t">Three chained inference rules</h2><table class="big"><tr><th>Rule</th><th>Logic</th><th>New</th></tr>
+<tr><td>R2 transitive</td><td>LOCATED_ON(a,b) ∧ LOCATED_ON(b,c) ⇒ LOCATED_ON(a,c)</td><td>1</td></tr>
+<tr><td>R3 uses R2</td><td>VISITED(c,x) ∧ LOCATED_ON(x,y) ⇒ VISITED(c,y)</td><td>3</td></tr>
+<tr><td>R1 uses R3</td><td>VISITED(c,p) ∧ LIVES_ON(i,p) ∧ Inhabitant(i) ⇒ MET(c,i)</td><td>6</td></tr></table>
+<p class="chain">The Well <span>LOCATED_ON</span> Sahara <span>LOCATED_ON</span> Earth &nbsp;⇒&nbsp; <b>The Well LOCATED_ON Earth</b> (R2)</p>
+<p class="chain">The prince <span>VISITED</span> The Well &nbsp;⇒&nbsp; <b>The prince VISITED the Sahara</b> (R3, via The Well)</p>
+<p class="note">Every created relationship has inferred: true, the rule text and via. The text never says the prince was "in the Sahara": the graph derives it.</p><div class="num">5</div></section><section class="slide"><h2 class="t">Wikidata enrichment</h2><div class="cols"><div><ul>
+<li><b>Linking:</b> 22 nodes → QIDs (search API + SPARQL <i>present in work</i> = Q25338 for the prince and the rose)</li>
+<li><b>Ambiguities:</b> "The Little Prince" = novel / 2 films / opera / TV series → the 1943 novel (Q25338); "Saint-Amour" = 5 places → the commune in the Jura; "Quebec" → Quebec City</li>
+<li><b>Retrieval:</b> one SPARQL query; ≥ 2 properties per node (birth_date, death_date, citizenship, publication_date ...)</li>
+<li><b>Integration:</b> 18 relationships with source: "wikidata" (BORN_IN, DIED_IN, COUNTRY) to 16 new places</li></ul></div>
+<div><p class="chain">Saint-Exupéry <span>BORN_IN</span> Lyon · 1900-06-29</p><p class="chain">Léon Werth <span>BORN_IN</span> Remiremont</p>
+<p class="chain">Consuelo <span>BORN_IN</span> Armenia (El Salvador)</p>
+<h3>Three provenance types</h3><p>written in the book · <span class="red">inferred: true</span> · <span class="green">source: "wikidata"</span></p></div></div><div class="num">6</div></section><section class="slide"><h2 class="t">The extended GraphRAG chatbot</h2><p class="flow">Question → entity linking → LLM writes Cypher (schema in the prompt) → Neo4j → LLM writes the answer → source line</p>
+<ul><li>LLM: qwen3:8b, local with Ollama, temperature 0; no API key in the code</li>
+<li>Source line computed in code: book / inferred rule / Wikidata (or a mix)</li>
+<li>Paths up to 6 hops, INSTANCE_OF excluded → 4-5-hop answers</li>
+<li>Entity linking: "Geografer" → The Geographer; unclear names → "did you mean ...?"</li>
+<li>Browser interface: step times, provenance badges, the subgraph behind each answer</li>
+<li><b>Schema pruning</b> option: only the part of the schema relevant to the question</li></ul><div class="num">7</div></section><section class="slide"><h2 class="t">Live example: a question answered from Wikidata</h2><img class="full" src="file:///Users/emrecalisir/masterrr/inf528-little-prince-kg/final/report/chatbot_wikidata.png"><div class="num">8</div></section><section class="slide"><h2 class="t">Evaluation: 10 questions with gold answers</h2><div class="cols"><div><table><tr><th>#</th><th>Type</th><th>Full</th><th>Pruned</th></tr><tr><td>Q1</td><td>Entity information</td><td>✘</td><td>✘</td></tr><tr><td>Q2</td><td>Entity information (Wikidata)</td><td>✔</td><td>✔</td></tr><tr><td>Q3</td><td>Relationship (inferred, R1)</td><td>✔</td><td>✔</td></tr><tr><td>Q4</td><td>Relationship (chained rules R2+R3)</td><td>✔</td><td>✔</td></tr><tr><td>Q5</td><td>Path-finding (4 hops)</td><td>✔</td><td>✔</td></tr><tr><td>Q6</td><td>Path-finding (4 hops)</td><td>✘</td><td>✘</td></tr><tr><td>Q7</td><td>Listing</td><td>✔</td><td>✔</td></tr><tr><td>Q8</td><td>Listing</td><td>✘</td><td>✘</td></tr><tr><td>Q9</td><td>Comparison</td><td>✔</td><td>✔</td></tr><tr><td>Q10</td><td>Comparison (Wikidata)</td><td>✔</td><td>✔</td></tr></table></div>
+<div><p class="kpi">7/10</p><p class="kpilabel">correct with the full schema</p>
+<p class="kpi">7/10</p><p class="kpilabel">correct with the pruned schema</p>
+<p class="note">Round 1 (before fixing three bugs in our own code): 5/10 and 6/10.</p>
+<p class="note">Graded by hand: correct only if every fact of the gold answer is there and nothing wrong is added.</p></div></div><div class="num">9</div></section><section class="slide"><h2 class="t">Error analysis</h2><h3>Round 1: 5/10 (full) and 6/10 (pruned): three bugs in our own code</h3>
+<ul><li>Typo checker took "born" for a misspelt name → only capitalised words are questioned now</li>
+<li>Path answers lost the inferred flag of their steps → the path template returns inferred and source per step</li>
+<li>Wikidata values under another column name were missed → provenance also reads the Cypher query</li></ul>
+<h3>Round 2: 7/10 - the remaining errors</h3><ul style="font-size:14pt"><li><b>Q1</b>: Incorrect Cypher: after the new &#x27;also return X.description&#x27; rule the model wrote a pattern expression in RETURN; Neo4j rejected it twice, so no answer (round 1 ran but left out the description).</li><li><b>Q6</b>: Path correct, but the LLM wrote &#x27;based on relationships explicitly stated in the book&#x27;, although Narrator -VISITED-&gt; Earth is inferred (the source line is right): LLM hallucination about provenance.</li><li><b>Q8</b>: Incorrect Cypher: the question says &#x27;make&#x27;, so the model used MADE (prince -&gt; artifacts) instead of DREW; empty result.</li></ul><div class="num">10</div></section><section class="slide"><h2 class="t">Performance 1: range indexes on name</h2><table><tr><th>Query</th><th>Before</th><th>db hits</th><th>After</th><th>db hits</th></tr><tr><td>entity lookup</td><td>NodeByLabelScan</td><td>48</td><td>NodeIndexSeek</td><td>11</td></tr><tr><td>relationship check</td><td>NodeByLabelScan</td><td>47</td><td>NodeIndexSeek</td><td>55</td></tr><tr><td>Wikidata lookup</td><td>NodeByLabelScan</td><td>41</td><td>NodeIndexSeek</td><td>22</td></tr><tr><td>listing</td><td>NodeByLabelScan</td><td>84</td><td>NodeIndexSeek</td><td>65</td></tr><tr><td>path, labelled endpoints</td><td>NodeByLabelScan</td><td>130</td><td>NodeIndexSeek</td><td>74</td></tr><tr><td>path, no labels</td><td>AllNodesScan</td><td>632</td><td>AllNodesScan</td><td>632</td></tr></table>
+<p class="note">PROFILE: NodeByLabelScan → NodeIndexSeek, db hits down by up to 77%. Times stay below 1 ms on 77 nodes.
+A query without labels cannot use an index (AllNodesScan) → the prompt asks the LLM for labels.</p><div class="num">11</div></section><section class="slide"><h2 class="t">Performance 2: schema pruning</h2><table class="big"><tr><th></th><th>Full schema</th><th>Pruned schema</th></tr>
+<tr><td>Prompt tokens (Text2Cypher, mean)</td><td>2,713</td><td><b>1,629</b> (-40%)</td></tr>
+<tr><td>Text2Cypher time (median, 20 alternating runs)</td><td>25.5 s</td><td><b>13.9 s</b> (-45%)</td></tr>
+<tr><td>Accuracy</td><td>7/10</td><td>7/10</td></tr></table>
+<ul><li>Most of the time is spent reading the prompt → fewer tokens, faster answer, same accuracy</li>
+<li>Times measured separately, alternating full / pruned for each question (20 calls each): during the test run another program shared the model</li>
+<li>Risk: a question that names no node cannot be pruned (full schema is sent)</li></ul><div class="num">12</div></section><section class="slide"><h2 class="t">Limitations and conclusion</h2><div class="cols"><div><h3>Limitations</h3><ul><li>One source text; MET/VISITED have no time or place</li>
+<li>R1 assumes one adult per small planet</li><li>10 questions, graded by one person</li><li>Laptop (M2) and an 8B local model</li></ul></div>
+<div><h3>Conclusion</h3><ul><li>Hand-written LPG at the three-person scale</li><li>3-level ontology, 0 domain/range violations</li>
+<li>3 chained rules, 10 inferred relationships</li><li>22 Wikidata links; answers tell book / rule / Wikidata apart</li>
+<li>Indexing and schema pruning measured before and after</li></ul></div></div>
+<p class="note">Code: github.com/emrecalisir/inf528-little-prince-kg (folder final/)</p><div class="num">13</div></section></body></html>

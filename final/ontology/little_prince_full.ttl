@@ -1,0 +1,359 @@
+@prefix lp: <http://example.org/littleprince#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+lp:Animal a rdfs:Class ;
+    rdfs:label "Animal" ;
+    rdfs:comment "An animal character." ;
+    rdfs:subClassOf lp:Character .
+
+lp:Artifact a rdfs:Class ;
+    rdfs:label "Artifact" ;
+    rdfs:comment "A man-made thing." ;
+    rdfs:subClassOf lp:Object .
+
+lp:Asteroid a rdfs:Class ;
+    rdfs:label "Asteroid" ;
+    rdfs:comment "A very small planet, such as B-612." ;
+    rdfs:subClassOf lp:Planet .
+
+lp:Character a rdfs:Class ;
+    rdfs:label "Character" ;
+    rdfs:comment "A being that acts in the story (person, animal or flower)." .
+
+lp:Drawing a rdfs:Class ;
+    rdfs:label "Drawing" ;
+    rdfs:comment "A drawing made by the narrator." ;
+    rdfs:subClassOf lp:Object .
+
+lp:EarthPlace a rdfs:Class ;
+    rdfs:label "EarthPlace" ;
+    rdfs:comment "A location on Earth." ;
+    rdfs:subClassOf lp:Place .
+
+lp:Flower a rdfs:Class ;
+    rdfs:label "Flower" ;
+    rdfs:comment "A flower character." ;
+    rdfs:subClassOf lp:Character .
+
+lp:Inhabitant a rdfs:Class ;
+    rdfs:label "Inhabitant" ;
+    rdfs:comment "A character who lives alone on one of the six small planets." ;
+    rdfs:subClassOf lp:Character .
+
+lp:NaturalFeature a rdfs:Class ;
+    rdfs:label "NaturalFeature" ;
+    rdfs:comment "A natural thing: volcanoes, trees, stars." ;
+    rdfs:subClassOf lp:Object .
+
+lp:Object a rdfs:Class ;
+    rdfs:label "Object" ;
+    rdfs:comment "A thing in the story." .
+
+lp:Organization a rdfs:Class ;
+    rdfs:label "Organization" ;
+    rdfs:comment "A publisher, library or other organization." .
+
+lp:Place a rdfs:Class ;
+    rdfs:label "Place" ;
+    rdfs:comment "A location in the story." .
+
+lp:Planet a rdfs:Class ;
+    rdfs:label "Planet" ;
+    rdfs:comment "A planet visited or inhabited in the story." ;
+    rdfs:subClassOf lp:Place .
+
+lp:RealPerson a rdfs:Class ;
+    rdfs:label "RealPerson" ;
+    rdfs:comment "A real person connected to the writing of the book." .
+
+lp:RealPlace a rdfs:Class ;
+    rdfs:label "RealPlace" ;
+    rdfs:comment "A real place connected to the writing of the book." .
+
+lp:Work a rdfs:Class ;
+    rdfs:label "Work" ;
+    rdfs:comment "A written work (book, letter, manuscript)." .
+
+lp:ACQUIRED a rdf:Property ;
+    rdfs:label "ACQUIRED" ;
+    rdfs:comment "An organization acquired a work." ;
+    rdfs:domain lp:Organization ;
+    rdfs:range lp:Work .
+
+lp:ATE a rdf:Property ;
+    rdfs:label "ATE" ;
+    rdfs:comment "An animal ate another." ;
+    rdfs:domain lp:Animal ;
+    rdfs:range lp:Animal .
+
+lp:BIT a rdf:Property ;
+    rdfs:label "BIT" ;
+    rdfs:comment "An animal bit a character." ;
+    rdfs:domain lp:Animal ;
+    rdfs:range lp:Character .
+
+lp:BORN_IN a rdf:Property ;
+    rdfs:label "BORN_IN" ;
+    rdfs:comment "A person was born in a place (from Wikidata)." ;
+    rdfs:domain lp:RealPerson ;
+    rdfs:range lp:RealPlace .
+
+lp:COUNTRY a rdf:Property ;
+    rdfs:label "COUNTRY" ;
+    rdfs:comment "A place lies in a country (from Wikidata)." ;
+    rdfs:domain lp:RealPlace ;
+    rdfs:range lp:RealPlace .
+
+lp:COUNTS a rdf:Property ;
+    rdfs:label "COUNTS" ;
+    rdfs:comment "A character counts things." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:NaturalFeature .
+
+lp:CRASHED_IN a rdf:Property ;
+    rdfs:label "CRASHED_IN" ;
+    rdfs:comment "A character's plane crashed in a place." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Place .
+
+lp:DEDICATED_TO a rdf:Property ;
+    rdfs:label "DEDICATED_TO" ;
+    rdfs:comment "A work is dedicated to a person." ;
+    rdfs:domain lp:Work ;
+    rdfs:range lp:RealPerson .
+
+lp:DEPICTS a rdf:Property ;
+    rdfs:label "DEPICTS" ;
+    rdfs:comment "A drawing shows a character." ;
+    rdfs:domain lp:Drawing ;
+    rdfs:range lp:Character .
+
+lp:DIED_IN a rdf:Property ;
+    rdfs:label "DIED_IN" ;
+    rdfs:comment "A person died in a place (from Wikidata)." ;
+    rdfs:domain lp:RealPerson ;
+    rdfs:range lp:RealPlace .
+
+lp:DISCOVERED a rdf:Property ;
+    rdfs:label "DISCOVERED" ;
+    rdfs:comment "A character discovered a planet." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Planet .
+
+lp:DRAFT_OF a rdf:Property ;
+    rdfs:label "DRAFT_OF" ;
+    rdfs:comment "A manuscript is a draft of a work." ;
+    rdfs:domain lp:Work ;
+    rdfs:range lp:Work .
+
+lp:DREW a rdf:Property ;
+    rdfs:label "DREW" ;
+    rdfs:comment "A character made a drawing." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Drawing .
+
+lp:EATS a rdf:Property ;
+    rdfs:label "EATS" ;
+    rdfs:comment "An animal eats a plant." ;
+    rdfs:domain lp:Animal ;
+    rdfs:range lp:NaturalFeature .
+
+lp:ENCOURAGED a rdf:Property ;
+    rdfs:label "ENCOURAGED" ;
+    rdfs:comment "A real person encouraged another to write." ;
+    rdfs:domain lp:RealPerson ;
+    rdfs:range lp:RealPerson .
+
+lp:FOUND a rdf:Property ;
+    rdfs:label "FOUND" ;
+    rdfs:comment "A character found a place." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Place .
+
+lp:FRIEND_OF a rdf:Property ;
+    rdfs:label "FRIEND_OF" ;
+    rdfs:comment "Two real people were friends." ;
+    rdfs:domain lp:RealPerson ;
+    rdfs:range lp:RealPerson .
+
+lp:GROWS_IN a rdf:Property ;
+    rdfs:label "GROWS_IN" ;
+    rdfs:comment "A flower grows in a place." ;
+    rdfs:domain lp:Flower ;
+    rdfs:range lp:Place .
+
+lp:HAS a rdf:Property ;
+    rdfs:label "HAS" ;
+    rdfs:comment "A thing is found on a planet." ;
+    rdfs:domain lp:Planet ;
+    rdfs:range lp:Object .
+
+lp:ILLUSTRATED a rdf:Property ;
+    rdfs:label "ILLUSTRATED" ;
+    rdfs:comment "A real person drew the illustrations of a work." ;
+    rdfs:domain lp:RealPerson ;
+    rdfs:range lp:Work .
+
+lp:INSPIRED a rdf:Property ;
+    rdfs:label "INSPIRED" ;
+    rdfs:comment "A real person inspired a character." ;
+    rdfs:domain lp:RealPerson ;
+    rdfs:range lp:Character .
+
+lp:LIGHTS a rdf:Property ;
+    rdfs:label "LIGHTS" ;
+    rdfs:comment "A character lights a lamp." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Artifact .
+
+lp:LIVED_IN a rdf:Property ;
+    rdfs:label "LIVED_IN" ;
+    rdfs:comment "A person lived in a place." ;
+    rdfs:domain lp:RealPerson ;
+    rdfs:range lp:RealPlace .
+
+lp:LIVES_ON a rdf:Property ;
+    rdfs:label "LIVES_ON" ;
+    rdfs:comment "A character lives on a planet." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Planet .
+
+lp:LOCATED_IN a rdf:Property ;
+    rdfs:label "LOCATED_IN" ;
+    rdfs:comment "An organization is located in a place." ;
+    rdfs:domain lp:Organization ;
+    rdfs:range lp:RealPlace .
+
+lp:LOCATED_ON a rdf:Property ;
+    rdfs:label "LOCATED_ON" ;
+    rdfs:comment "A place lies inside another place (transitive, rule R2)." ;
+    rdfs:domain lp:Place ;
+    rdfs:range lp:Place .
+
+lp:LOVES a rdf:Property ;
+    rdfs:label "LOVES" ;
+    rdfs:comment "A character loves another." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Character .
+
+lp:MADE a rdf:Property ;
+    rdfs:label "MADE" ;
+    rdfs:comment "A character made a thing." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Artifact .
+
+lp:MARRIED_TO a rdf:Property ;
+    rdfs:label "MARRIED_TO" ;
+    rdfs:comment "Two real people were married." ;
+    rdfs:domain lp:RealPerson ;
+    rdfs:range lp:RealPerson .
+
+lp:MET a rdf:Property ;
+    rdfs:label "MET" ;
+    rdfs:comment "Two characters met." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Character .
+
+lp:OWNED a rdf:Property ;
+    rdfs:label "OWNED" ;
+    rdfs:comment "A person owned a work." ;
+    rdfs:domain lp:RealPerson ;
+    rdfs:range lp:Work .
+
+lp:PARENT_OF a rdf:Property ;
+    rdfs:label "PARENT_OF" ;
+    rdfs:comment "A real person is the parent of another." ;
+    rdfs:domain lp:RealPerson ;
+    rdfs:range lp:RealPerson .
+
+lp:PROTECTS a rdf:Property ;
+    rdfs:label "PROTECTS" ;
+    rdfs:comment "A thing protects a character." ;
+    rdfs:domain lp:Object ;
+    rdfs:range lp:Character .
+
+lp:PUBLISHED a rdf:Property ;
+    rdfs:label "PUBLISHED" ;
+    rdfs:comment "An organization published a work." ;
+    rdfs:domain lp:Organization ;
+    rdfs:range lp:Work .
+
+lp:RECOMMENDED a rdf:Property ;
+    rdfs:label "RECOMMENDED" ;
+    rdfs:comment "A character advised visiting a planet." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Planet .
+
+lp:REPAIRED a rdf:Property ;
+    rdfs:label "REPAIRED" ;
+    rdfs:comment "A character repaired a thing." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Artifact .
+
+lp:RESEMBLES a rdf:Property ;
+    rdfs:label "RESEMBLES" ;
+    rdfs:comment "A character looks like another." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Character .
+
+lp:SELLS a rdf:Property ;
+    rdfs:label "SELLS" ;
+    rdfs:comment "A character sells a product." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Artifact .
+
+lp:STAYED_IN a rdf:Property ;
+    rdfs:label "STAYED_IN" ;
+    rdfs:comment "A person stayed for a while in a place." ;
+    rdfs:domain lp:RealPerson ;
+    rdfs:range lp:RealPlace .
+
+lp:TAMED a rdf:Property ;
+    rdfs:label "TAMED" ;
+    rdfs:comment "A character has tamed (created ties with) another." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Character .
+
+lp:TAUGHT a rdf:Property ;
+    rdfs:label "TAUGHT" ;
+    rdfs:comment "A character taught another a lesson." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Character .
+
+lp:TENDS a rdf:Property ;
+    rdfs:label "TENDS" ;
+    rdfs:comment "A character takes care of a natural thing." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:NaturalFeature .
+
+lp:VISITED a rdf:Property ;
+    rdfs:label "VISITED" ;
+    rdfs:comment "A character travelled to a place." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Place .
+
+lp:WANTS a rdf:Property ;
+    rdfs:label "WANTS" ;
+    rdfs:comment "A character wants another (e.g. a sheep)." ;
+    rdfs:domain lp:Character ;
+    rdfs:range lp:Character .
+
+lp:WORKED_AT a rdf:Property ;
+    rdfs:label "WORKED_AT" ;
+    rdfs:comment "A person worked at an organization." ;
+    rdfs:domain lp:RealPerson ;
+    rdfs:range lp:Organization .
+
+lp:WRITTEN_IN a rdf:Property ;
+    rdfs:label "WRITTEN_IN" ;
+    rdfs:comment "A work was written in a place." ;
+    rdfs:domain lp:Work ;
+    rdfs:range lp:RealPlace .
+
+lp:WROTE a rdf:Property ;
+    rdfs:label "WROTE" ;
+    rdfs:comment "A real person wrote a work." ;
+    rdfs:domain lp:RealPerson ;
+    rdfs:range lp:Work .
+
