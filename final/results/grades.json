@@ -2,43 +2,53 @@
  "full": {
   "Q1": {
    "correct": false,
-   "note": "Incorrect Cypher: after the new 'also return X.description' rule the model wrote a pattern expression in RETURN; Neo4j rejected it twice, so no answer (round 1 ran but left out the description)."
+   "note": "Incorrect Cypher: after the new 'also return X.description' rule the model wrote a pattern expression in RETURN; Neo4j rejected it twice, so no answer (round 1 ran but left out the description).",
+   "short": "Wrong query: Neo4j could not run it, so no answer."
   },
   "Q2": {
    "correct": true,
-   "note": "Correct; says the information comes from Wikidata."
+   "note": "Correct; says the information comes from Wikidata.",
+   "short": "Correct; says the facts come from Wikidata."
   },
   "Q3": {
    "correct": true,
-   "note": "Correct; inferred by R1 (the model's paraphrase of the rule is loose)."
+   "note": "Correct; inferred by R1 (the model's paraphrase of the rule is loose).",
+   "short": "Correct; says rule R1 made the link."
   },
   "Q4": {
    "correct": true,
-   "note": "Correct; inferred by R3 via The Well."
+   "note": "Correct; inferred by R3 via The Well.",
+   "short": "Correct; says rule R3 made the link (via the Well)."
   },
   "Q5": {
    "correct": true,
-   "note": "Correct 4-hop path; source line: partly book, partly rule."
+   "note": "Correct 4-hop path; source line: partly book, partly rule.",
+   "short": "Correct 4-step path; says one step comes from a rule."
   },
   "Q6": {
    "correct": false,
-   "note": "Path correct, but the LLM wrote 'based on relationships explicitly stated in the book', although Narrator -VISITED-> Earth is inferred (the source line is right): LLM hallucination about provenance."
+   "note": "Path correct, but the LLM wrote 'based on relationships explicitly stated in the book', although Narrator -VISITED-> Earth is inferred (the source line is right): LLM hallucination about provenance.",
+   "short": "Path right, but the answer calls a rule-made step 'written in the book'."
   },
   "Q7": {
    "correct": true,
-   "note": "Correct order 1-7."
+   "note": "Correct order 1-7.",
+   "short": "Correct order 1-7."
   },
   "Q8": {
    "correct": false,
-   "note": "Incorrect Cypher: the question says 'make', so the model used MADE (prince -> artifacts) instead of DREW; empty result."
+   "note": "Incorrect Cypher: the question says 'make', so the model used MADE (prince -> artifacts) instead of DREW; empty result.",
+   "short": "Wrong query: 'make' led to MADE instead of DREW; no rows."
   },
   "Q9": {
    "correct": true,
-   "note": "Correct: Fox 5, Snake 3."
+   "note": "Correct: Fox 5, Snake 3.",
+   "short": "Correct: Fox 5, Snake 3."
   },
   "Q10": {
    "correct": true,
-   "note": "Correct, with both dates; says Wikidata."
+   "note": "Correct, with both dates; says Wikidata.",
+   "short": "Correct, with both dates; says Wikidata."
   }
  },
  "pruned": {

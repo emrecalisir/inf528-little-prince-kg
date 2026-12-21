@@ -71,7 +71,7 @@ def main():
         eval_rows += (f"<tr><td>{t['id']}</td><td>{E(t['type'])}</td><td>{E(t['question'])}</td>"
                       f"<td>{'✔' if g['correct'] else '✘'}</td><td>{'✔' if gp['correct'] else '✘'}</td>"
                       f"<td>{'✔' if cf['correct'] else '✘'}</td><td>{'✔' if cp['correct'] else '✘'}</td>"
-                      f"<td>{E(g['note'])}</td></tr>")
+                      f"<td>{E(g.get('short', g['note']))}</td></tr>")
     idx_rows = ""
     for q, b in idx["before"].items():
         a = idx["after"][q]
@@ -140,6 +140,8 @@ th {{ background: #e9e9e9; }}
 .fig {{ text-align: center; margin: 3px 0; }} .fig img {{ width: 100%; }}
 .cap {{ font-size: 8.4pt; text-align: center; margin-top: 0; }}
 .pb {{ page-break-before: always; }}
+.lead {{ font-style: italic; color: #333; border-left: 3px solid #E9A23B; padding-left: 7px; margin: 2px 0 5px; }}
+.box {{ border: 1px solid #E9A23B; background: #fff8e6; padding: 4px 10px; margin: 4px 0 6px; font-size: 10.5pt; }} .box ul {{ margin: 2px 0 2px 16px; }}
 ul {{ margin: 2px 0 4px 18px; padding: 0; }} li {{ margin: 1px 0; }}
 </style></head><body>
 
@@ -147,143 +149,152 @@ ul {{ margin: 2px 0 4px 18px; padding: 0; }} li {{ margin: 1px 0; }}
 <div class="sub">INF 528 Advanced Topics in Computer Engineering, Final Project (topic 7, one-person team)<br>
 Emre Çalışır (26421004), Galatasaray University, December 2026 · code: <code>{REPO}</code> (folder <code>final/</code>)</div>
 
+<div class="box"><b>Key results.</b>
+<ul>
+<li><b>Bigger graph, still written by hand:</b> {len(nodes)} nodes and {len(rels)} relationships from the whole Wikipedia article
+(Assignment 4: 29 and 43; one-person minimum: 25 and 40).</li>
+<li><b>Meaning and new facts:</b> a 16-class ontology on 3 levels (every relationship passes its domain/range check) and
+3 rules in a chain that add 10 new relationships.</li>
+<li><b>Outside knowledge:</b> {len(links)} nodes linked to Wikidata; every chatbot answer says whether its facts come from the book,
+from a rule or from Wikidata.</li>
+<li><b>Accuracy:</b> {ok_full}/{n} questions correct with the local model qwen3:8b (5/10 before we fixed three bugs in our own code);
+a bigger code model (qwen2.5-coder:14b) did not do better.</li>
+<li><b>Speed:</b> indexes cut the database work by up to 77%; schema pruning makes the prompt about 40% shorter and the query step about 45% faster.</li>
+</ul></div>
+
 <h2>1. From Assignment 4 to a full-scale graph</h2>
+<p class="lead">Same topic and same pipeline as Assignment 4, but built from a text about four times longer.</p>
 <p>Assignment 4 built a small Knowledge Graph (KG) for Saint-Exupéry's <i>The Little Prince</i> with the formula
-<i>LPG + Ontology + Inference = Knowledge Graph</i> and a Text2Cypher chatbot on top of it. The final project keeps the
-same topic and architecture (LPG → Ontology/Inference → GraphRAG chatbot → Evaluation → Performance optimization) and scales
-it to the whole story and to the story of how the book was written. The source text grew from about five pages
-(Plot and Inspirations sections) to the whole English Wikipedia article (about 11,000 words: Plot, Inspirations,
-Background, Manuscript and Dedication). Although the one-person requirements are 25 nodes / 40 relationships, one rule,
-8 test questions and indexing only, we built the graph at the three-person scale and also did the optional Wikidata
-enrichment and schema pruning.</p>
-<p>The graph is still written by hand as Cypher <code>CREATE</code> statements (<code>final/cypher/01_lpg_full.cypher</code>);
-no downloaded graph is used. It has <b>{len(nodes)} nodes</b> and <b>{len(rels)} relationships</b> of {len(rtypes)} types
-(Assignment 4: 29 nodes, 43 relationships, 13 types). New parts of the story are the narrator's drawings (the boa
-constrictor, the crate with the sheep), the prince's care for the rose (the glass globe and the screen), the volcanoes and
-baobabs of B-612, the lamp post and the stars; new real-world parts are the people behind the book (Léon Werth, to whom it is
-dedicated; Elizabeth and Eugene Reynal of the publisher Reynal &amp; Hitchcock; Thomas De Koninck and Land Lindbergh, who are
-thought to have inspired the prince), the places where it was written (New York City, Asharoken, Quebec) and the original
-manuscript, now at the Morgan Library &amp; Museum. Every node carries the labels of its class and of the parent classes
-(e.g. <code>:Place:Planet:Asteroid</code>), so it can be matched to the ontology. (The course repository
-<code>turhansultan/INF528</code> had no commits on 21 December 2026 and GitHub refuses to fork an empty repository, so the
-Pull Request could not be opened yet; see <code>final/PULL_REQUEST.md</code>.)</p>
-
+<i>LPG + Ontology + Inference = Knowledge Graph</i>, and a chatbot on top of it. The final project keeps the topic and the pipeline
+(build the graph → add meaning → chatbot → test → make it faster) and scales it up. The source text is now the whole English
+Wikipedia article (about 11,000 words) instead of two of its sections. We built the graph at the three-person scale and also did the
+two parts that are optional for one person: Wikidata and schema pruning.</p>
+<p>The graph is still written by hand as Cypher <code>CREATE</code> statements (<code>final/cypher/01_lpg_full.cypher</code>); no
+downloaded graph is used. It has <b>{len(nodes)} nodes</b> and <b>{len(rels)} relationships</b> of {len(rtypes)} types. New in the story:
+the narrator's drawings, the glass globe and screen that protect the rose, the volcanoes and baobabs of B-612, the lamp post and the
+stars. New in the real world: the people behind the book (Léon Werth, to whom it is dedicated; the publishers; the two boys who may
+have inspired the prince), the places where it was written and the original manuscript. Each node carries the labels of its class and
+of the parent classes (e.g. <code>:Place:Planet:Asteroid</code>), so it can be matched to the ontology.</p>
 <div class="fig"><img src="full_graph.png"></div>
-<p class="cap">Figure 1. The final KG: {len(nodes)} hand-written nodes plus {77 - len(nodes)} places added from Wikidata. Colours are
-classes; red dashed edges were inferred by the rules, green dotted edges come from Wikidata.</p>
+<p class="cap">Figure 1. The final KG: {len(nodes)} hand-written nodes plus {77 - len(nodes)} places added from Wikidata. Colours show classes;
+red dashed edges were added by the rules, green dotted edges come from Wikidata.</p>
 
-<h2>2. Ontology and chained inference</h2>
-<p>We kept the RDFS/Turtle approach of Assignment 4 (rdflib + rdflib-neo4j) and scaled it up
-(<code>final/ontology/build_ontology.py</code> → <code>little_prince_full.ttl</code>, 292 triples). The ontology has
-<b>16 classes on three levels</b>: Character (Inhabitant, Animal, Flower), Place (Planet → Asteroid, EarthPlace),
-Object (Drawing, Artifact, NaturalFeature), RealPerson, RealPlace, Work and Organization; and <b>48 properties</b>, each with an
-<code>rdfs:domain</code> and <code>rdfs:range</code> (domain = the class a relationship may start from, range = the class it may
-point to; e.g. <code>WROTE</code>: RealPerson → Work). After loading, each node is linked to its most specific class with
-<code>INSTANCE_OF</code>, and a Cypher check compares every relationship with the domain and range of its type, following
-<code>subClassOf</code> upwards. All {len(rels) + len(wd_rels)} explicit and Wikidata relationships passed with <b>0 violations</b>.</p>
-<p>Three chained rules run in Cypher (<code>final/cypher/04_inference_rules.cypher</code>); each creates relationships with
-<code>inferred: true</code>, the rule text and, where useful, <code>via</code>:</p>
+<h2>2. Ontology and chained rules</h2>
+<p class="lead">The ontology is the dictionary of the graph: it lists the kinds of things and which relationships may connect them.
+The rules then add facts the text never states.</p>
+<p>We kept the RDFS/Turtle approach of Assignment 4 (rdflib + rdflib-neo4j) and scaled it up (<code>little_prince_full.ttl</code>,
+292 triples). It has <b>16 classes on three levels</b>: Character (Inhabitant, Animal, Flower), Place (Planet → Asteroid, EarthPlace),
+Object (Drawing, Artifact, NaturalFeature), RealPerson, RealPlace, Work and Organization. Each of the <b>48 relationship types</b> has a
+<i>domain</i> (the class it starts from) and a <i>range</i> (the class it points to): for example <code>WROTE</code> goes from a RealPerson
+to a Work. Each node points to its class with <code>INSTANCE_OF</code>, and a Cypher query checks every relationship against these rules.
+All {len(rels) + len(wd_rels)} hand-written and Wikidata relationships passed: <b>0 violations</b>.</p>
+<p>Three rules run in Cypher (<code>04_inference_rules.cypher</code>). Each new relationship gets <code>inferred: true</code> and the name
+of the rule that made it. They work as a chain, one feeding the next:</p>
+<table><tr><th>Rule</th><th>In plain words</th><th>Example</th><th>New</th></tr>
+<tr><td>R2</td><td>If A is inside B and B is inside C, then A is inside C</td><td>Well → Sahara → Earth, so the Well is on Earth</td><td>1</td></tr>
+<tr><td>R3 (uses R2)</td><td>If you visited a place, you also visited what it lies in</td><td>The prince was at the Well, so he visited the Sahara</td><td>3</td></tr>
+<tr><td>R1 (uses R3)</td><td>Visiting a small planet means meeting its only inhabitant</td><td>He visited the King's planet, so he met the King</td><td>6</td></tr></table>
+<p>R1 is limited to the class Inhabitant: each of the six small planets has a single adult, but visiting Earth does not mean meeting
+everyone on it.</p>
+
+<h2>3. Wikidata: facts from outside the book</h2>
+<p class="lead">We linked our nodes to Wikidata, a free public knowledge base, and copied extra facts in, marked
+<code>source: "wikidata"</code>.</p>
 <ul>
-<li><b>R2 (transitive):</b> LOCATED_ON(a,b) ∧ LOCATED_ON(b,c) ⇒ LOCATED_ON(a,c). The Well is in the Sahara, the Sahara is on
-Earth, so the Well is on Earth (1 new relationship).</li>
-<li><b>R3 (uses R2):</b> VISITED(c,x) ∧ LOCATED_ON(x,y) ⇒ VISITED(c,y). The text says the prince and the narrator were at the
-well, not that they were in the Sahara, so their Sahara (and the narrator's Earth) visits are inferred (3 new relationships).</li>
-<li><b>R1 (Assignment 4, uses R3):</b> VISITED(c,p) ∧ LIVES_ON(i,p) ∧ Inhabitant(i) ⇒ MET(c,i) (6 new MET relationships).
-It is limited to the class Inhabitant because each of the six small planets has a single adult; visiting Earth does not mean
-meeting everyone on it.</li>
+<li><b>Find.</b> {len(links)} nodes were matched to a Wikidata item (QID), e.g. Saint-Exupéry = Q2908 (full table in Appendix A).
+Most came from the Wikidata search API; the prince and the rose are not found by name, so we used a SPARQL query for items that
+appear in the novel.</li>
+<li><b>Choose carefully.</b> Many names repeat. "The Little Prince" is also two films, an opera and a TV series, so we took the
+1943 novel. "Saint-Amour" is five places; the text says Werth's village is in the Jura. "Quebec" could be the province or the city; the
+De Koninck family lived in Quebec City. Two people have no Wikidata item and stayed unlinked.</li>
+<li><b>Fetch.</b> One SPARQL query returns at least two extra properties per node: dates of birth and death, citizenship,
+publication date, a short description and more.</li>
+<li><b>Add.</b> The properties go onto the nodes; places of birth and death and countries become <b>{len(wd_rels)} new relationships</b>
+to 16 new place nodes, e.g. Saint-Exupéry –BORN_IN→ Lyon. Values with odd units (the mass and age of Earth) were left out.</li>
 </ul>
-<p>The rules created 10 relationships in total (the one-person requirement is a single rule).</p>
+<p>Every fact now has one of three sources: <b>written in the book</b>, <b>added by a rule</b> (<code>inferred: true</code>) or
+<b>taken from Wikidata</b> (<code>source: "wikidata"</code>).</p>
 
-<h2>3. External knowledge: Wikidata enrichment</h2>
-<p><b>Entity linking.</b> We linked {len(links)} major nodes to Wikidata items (table in Appendix A). Candidates came from the
-Wikidata search API (<code>wbsearchentities</code>); the prince and the rose are not found by name, so we found them with a
-SPARQL query for items that are <i>present in work</i> (P1441) <i>The Little Prince</i> (Q25338). Ambiguities were resolved by
-the description and by facts in our text: "The Little Prince" matches a novel, two films, an opera and a TV series (we took the
-1943 novel); "Saint-Amour" matches five places (the text says Werth's village is in the Jura); "Quebec" can be the province or
-the city (the De Koninck family lived in Quebec City); Thomas De Koninck's birth year (1934) fits "eight years old in 1942".
-Two nodes have no Wikidata item (Silvia Hamilton Reinhardt, Elizabeth Reynal) and stayed unlinked.</p>
-<p><b>Retrieval and integration.</b> <code>final/wikidata/enrich.py</code> sends one query to the SPARQL endpoint for all
-QIDs and writes <code>05_wikidata_enrichment.cypher</code>. Every linked node gets <code>wikidata_id</code> and at least two more
-properties (e.g. <code>birth_date</code>, <code>death_date</code>, <code>citizenship</code>, <code>publication_date</code>,
-<code>area_km2</code>, <code>description_wd</code>). Places of birth and death and countries become
-<b>{len(wd_rels)} relationships with <code>source: "wikidata"</code></b> (BORN_IN, DIED_IN, COUNTRY) to 16 new
-<code>RealPlace</code> nodes, e.g. Saint-Exupéry –BORN_IN→ Lyon. Two problems needed care: Wikidata gives Earth's mass in
-another unit and its age as a negative year, so we left those out; and a place already in the graph (New York City, birthplace
-of Eugene Reynal) is matched by its QID instead of being created twice. The graph now has three provenance types:
-hand-built (explicit), rule-made (<code>inferred: true</code>) and external (<code>source: "wikidata"</code>).</p>
-
-<h2>4. The extended GraphRAG chatbot</h2>
-<p>The chatbot keeps the Text2Cypher flow of Assignment 4: question → LLM writes Cypher → Neo4j → LLM writes an answer that
-uses only the returned rows. The LLM is <code>qwen3:8b</code>, run locally with Ollama (temperature 0); the code also supports
-the Anthropic API or pasting prompts into any chat interface, and contains no API key. Changes for the large graph:</p>
+<h2>4. How the chatbot answers</h2>
+<p class="lead">The user asks in English; the LLM turns the question into a Cypher query, Neo4j finds the facts, and the LLM writes an
+answer using only those facts.</p>
+<p>The flow is the same as in Assignment 4. The LLM runs locally on the laptop with Ollama (<code>qwen3:8b</code>, temperature 0);
+there is no API key in the code. What is new:</p>
 <ul>
-<li><b>Three provenance types.</b> The schema tells the LLM which properties and relationships come from Wikidata. The source line
-of each answer is computed in code from the result (explicit / inferred / Wikidata, or a mix), not left to the LLM, and the LLM
-is asked to say when information comes from Wikidata.</li>
-<li><b>Longer paths.</b> The path template searches up to 6 hops and ignores <code>INSTANCE_OF</code> edges, so 4-5-hop answers
-are found (e.g. Elizabeth Reynal → Saint-Exupéry → Narrator ← Little Prince → Lamplighter).</li>
-<li><b>Entity linking</b> before Text2Cypher: names in the question are matched to node names; a clear typo is corrected
-("Geografer" → The Geographer), an unclear name gets a "did you mean ...?" answer without calling the LLM.</li>
-<li><b>Browser interface</b> (<code>chatbot/web_app.py</code>, local only): per-step times, the provenance badges and a drawing of
-the subgraph behind each answer.</li>
+<li><b>Each answer names its source</b> (book, rule or Wikidata). Our code decides this from the query result, not the LLM.</li>
+<li><b>Typos in names are fixed first</b> ("Geografer" → The Geographer); an unclear name gets "Did you mean ...?".</li>
+<li><b>Long chains work:</b> "How is X connected to Y?" finds paths of up to six steps.</li>
+<li><b>A browser page</b> shows the time of each step and the part of the graph behind the answer (Figure 2).</li>
 </ul>
-<div class="fig"><img src="chatbot_wikidata.png" style="width:78%"></div>
-<p class="cap">Figure 2. A live answer that needs Wikidata (test question Q10). The badge and the source line say that the facts come
-from Wikidata; the step times show that almost all of the 37.6 s is spent by the LLM, the Neo4j query takes about 0 s; below, the
-subgraph behind the answer with the Wikidata edges dotted in green.</p>
+<div class="fig"><img src="chatbot_wikidata.png" style="width:72%"></div>
+<p class="cap">Figure 2. A live answer that needs Wikidata (test question Q10): the source badge, the time of each step (almost all of it
+is the LLM) and the part of the graph behind the answer, with the Wikidata edges in green.</p>
 
-<h2>5. Quantitative evaluation: two local LLMs, two schemas</h2>
-<p>We wrote {n} test questions with our own gold answers, two per question type (entity information, relationship,
-path-finding, listing, comparison); two of them need Wikidata, two need inferred relationships and two need 4-hop paths
-(Appendix B). Each answer was graded by hand against the gold answer: correct only if it answers every part of the question correctly and adds
-nothing wrong; supporting details of the gold answer (counts, dates, the <code>via</code> node) are noted but not required. <b>Accuracy: {ok_full}/{n} = {100 * ok_full / n:.0f}%</b> with the full schema and
-<b>{ok_pruned}/{n} = {100 * ok_pruned / n:.0f}%</b> with the pruned schema (Section 6), after one round of fixes
-(round 1: {grades['round1']['full']}/{n} and {grades['round1']['pruned']}/{n}).
-{first_try_full}/{n} queries ran on the first try with the full schema ({first_try_pr}/{n} pruned). The table also shows a third
-experiment with a larger model trained for code, <code>qwen2.5-coder:14b</code> ({sum(v['correct'] for v in grades['coder_full'].values())}/{n} full,
-{sum(v['correct'] for v in grades['coder_pruned'].values())}/{n} pruned; its errors are listed in Appendix B).</p>
-<table><tr><th rowspan="2">#</th><th rowspan="2">Type</th><th rowspan="2">Question</th><th colspan="2">qwen3:8b</th><th colspan="2">coder:14b</th><th rowspan="2">qwen3:8b: cause of the error / remark</th></tr>
+<h2>5. Evaluation: two local LLMs, two schemas</h2>
+<p class="lead">We wrote 10 questions with their correct answers ourselves, ran them on two local models, and checked every answer by hand.</p>
+<p>The questions cover the five required types, two each: entity information, relationship, path-finding (4 steps), listing and
+comparison. Two need Wikidata and two need facts added by rules (Appendix B). An answer counts as correct only if it answers every
+part of the question correctly and adds nothing wrong.</p>
+<table><tr><th rowspan="2">#</th><th rowspan="2">Type</th><th rowspan="2">Question</th><th colspan="2">qwen3:8b</th><th colspan="2">coder:14b</th><th rowspan="2">qwen3:8b, full schema: remark</th></tr>
 <tr><th>full</th><th>pruned</th><th>full</th><th>pruned</th></tr>
-{eval_rows}</table>
-<p><b>Error analysis.</b> {E(grades['analysis'])}</p>
+{eval_rows}
+<tr><th colspan="3">Correct answers</th><th>{ok_full}/{n}</th><th>{ok_pruned}/{n}</th><th>{sum(v['correct'] for v in grades['coder_full'].values())}/{n}</th><th>{sum(v['correct'] for v in grades['coder_pruned'].values())}/{n}</th><th></th></tr></table>
+<h3>What went wrong, and why</h3>
+<ul>
+<li><b>First run: 5/10.</b> Three errors were bugs in our own code, not in the LLM: the typo checker thought the word "born" was a
+misspelt name; path answers forgot which steps were added by a rule; and Wikidata facts were missed when the result column had
+another name. We fixed all three.</li>
+<li><b>After the fixes: {ok_full}/{n}.</b> Two of the remaining errors are wrong queries (Q1: Neo4j could not run the query; Q8: the
+word "make" led the LLM to the relationship MADE instead of DREW). One is an invented claim in the answer (Q6: a rule-made step is
+called "written in the book").</li>
+<li><b>No answer added facts</b> that were not in the database result.</li>
+</ul>
 <h3>Experiments in order</h3>
-<p>We changed one thing at a time and ran the whole test set again after each change (all logs in <code>final/results/</code>):</p>
-<table><tr><th>#</th><th>What we tried</th><th>Full schema</th><th>Pruned schema</th><th>Why (main causes)</th></tr>
+<p>We changed one thing at a time and ran all 10 questions again after each change (logs in <code>final/results/</code>):</p>
+<table><tr><th>#</th><th>What we tried</th><th>Full schema</th><th>Pruned schema</th><th>Main causes</th></tr>
 {exp_rows}</table>
-<p>{E(grades.get('experiments_remark', ''))}</p>
+<p>The bigger code model wrote better queries (all ran on the first try) but made new mistakes in the answer text and was about
+twice as slow, so <code>qwen3:8b</code> stays the default. The remaining errors are spread over queries and answers, so the next step
+is better examples in the prompt and a check of each answer against the result, not a bigger model.</p>
 
-<h2>6. Performance optimization</h2>
-<h3>6.1 Indexing</h3>
-<p>We created range indexes on <code>name</code> for the seven most queried labels (Character, Place, RealPerson, RealPlace,
-Work, Object, Organization) and compared six typical chatbot queries with <code>PROFILE</code> (db hits = how many times the
-engine touched the store; plan operators) and the median of 200 runs, before and after
-(<code>final/scripts/index_benchmark.py</code>).</p>
+<h2>6. Performance</h2>
+<p class="lead">Two ways to make the system faster: indexes make Neo4j find nodes quicker, and schema pruning gives the LLM a
+shorter prompt.</p>
+<h3>6.1 Indexes</h3>
+<p>An index works like the index of a book: Neo4j jumps straight to a node by its name instead of reading all nodes with that label.
+We created range indexes on <code>name</code> for the seven most queried labels and measured six typical chatbot queries with
+<code>PROFILE</code>, before and after. <i>db hits</i> counts how many times Neo4j touched the data.</p>
 <table><tr><th>Query</th><th>Before: operator</th><th>db hits</th><th>ms</th><th>After: operator</th><th>db hits</th><th>ms</th></tr>
 {idx_rows}</table>
-<p>With an index, the first node is found with <code>NodeIndexSeek</code> instead of scanning all nodes of the label
-(<code>NodeByLabelScan</code>); db hits fall by up to 77% (entity lookup 48 → 11). The relationship check rose slightly
-(47 → 55): the planner now seeks both endpoints and then joins them, which costs more on so small a graph. Times are below
-1 ms in both cases, because 77 nodes fit in memory; the gain in db hits is what grows with the graph. The last row shows a
-lesson for the prompt: a path query without labels (<code>(a {{name: ...}})</code>) cannot use any label index and stays an
-<code>AllNodesScan</code> (632 db hits), so the Text2Cypher rules ask the LLM to write labels.</p>
+<p>With an index Neo4j uses <code>NodeIndexSeek</code> instead of <code>NodeByLabelScan</code>, and the work falls by up to 77%
+(entity lookup: 48 → 11 db hits). One query got slightly more expensive (47 → 55): Neo4j now looks up both ends and then joins
+them, which costs a little more on a graph this small. All times stay under 1 ms because the 77 nodes fit in memory; the saving
+grows with the graph. The last row is a lesson for the prompt: a query without labels cannot use any index, so we ask the LLM to
+always write labels.</p>
 <h3>6.2 Schema pruning</h3>
-<p>The full schema (all labels, {full_schema.count('-[:')} relationship patterns and all {len(nodes) + 16} node names) is
-{len(full_schema):,} characters. In pruned mode the chatbot keeps only the labels and patterns that touch the nodes named in
-the question, patterns whose relationship type matches a word of the question (e.g. <i>born</i> → BORN_IN), and only the node
-names used (Appendix C shows a pruned schema of {len(example_schema):,} characters).</p>
-<table><tr><th></th><th>Full schema</th><th>Pruned schema</th></tr>
-<tr><td>Prompt tokens of the Text2Cypher step (mean over the test set, incl. retries)</td><td>{tok_full:,.0f}</td><td>{tok_pr:,.0f} ({100 * (tok_pr - tok_full) / tok_full:+.0f}%)</td></tr>
-<tr><td>Text2Cypher time per question (median of 20 alternating runs)</td><td>{pt['summary']['full']['median_seconds']:.1f} s</td><td>{pt['summary']['pruned']['median_seconds']:.1f} s ({100 * (pt['summary']['pruned']['median_seconds'] - pt['summary']['full']['median_seconds']) / pt['summary']['full']['median_seconds']:+.0f}%)</td></tr>
-<tr><td>Accuracy on the test set</td><td>{ok_full}/{n}</td><td>{ok_pruned}/{n}</td></tr></table>
-<p>{E(grades['pruning_remark'])}</p>
+<p>The LLM writes Cypher from a description of the graph (the schema). The full schema has {full_schema.count('-[:')} relationship
+patterns and every node name ({len(full_schema):,} characters). In pruned mode the chatbot sends only the parts that touch the
+nodes named in the question, plus relationship types that match a word of the question (e.g. <i>born</i> → BORN_IN).
+Appendix C shows a pruned schema of {len(example_schema):,} characters.</p>
+<table><tr><th>qwen3:8b</th><th>Full schema</th><th>Pruned schema</th></tr>
+<tr><td>Prompt size (tokens, mean)</td><td>{tok_full:,.0f}</td><td>{tok_pr:,.0f} ({100 * (tok_pr - tok_full) / tok_full:+.0f}%)</td></tr>
+<tr><td>Time to write the query (median)</td><td>{pt['summary']['full']['median_seconds']:.1f} s</td><td>{pt['summary']['pruned']['median_seconds']:.1f} s ({100 * (pt['summary']['pruned']['median_seconds'] - pt['summary']['full']['median_seconds']) / pt['summary']['full']['median_seconds']:+.0f}%)</td></tr>
+<tr><td>Correct answers</td><td>{ok_full}/{n}</td><td>{ok_pruned}/{n}</td></tr></table>
+<p>The LLM spends most of its time reading the prompt, so a shorter prompt gives a faster answer, here with the same accuracy. The
+bigger 14B model did worse with pruning ({sum(v['correct'] for v in grades['coder_pruned'].values())}/{n}), and a question that names
+no node cannot be pruned at all. The times were measured on their own, switching between full and pruned for every question, because
+during one test run another program was using the same model.</p>
 
 <h2>7. Limitations and conclusion</h2>
-<p>The graph is hand-built from one source text, so it holds only what that text says; a larger code model did not raise the accuracy (Section 5); MET and VISITED have no time or place
-properties. Rule R1 depends on the assumption of one adult per small planet. The test set is small (10 questions) and graded by
-one person, so the accuracy is an indication, not a benchmark; the times come from a laptop (M2, 16 GB) and an 8B model. Still,
-the project shows the full chain at a larger scale: a hand-written LPG of {len(nodes)} nodes, a three-level ontology with a
-0-violation domain/range check, three chained rules, links to {len(links)} Wikidata items, a chatbot that tells the three
-provenance types apart, and measured gains from indexing and schema pruning.</p>
+<p class="lead">The whole pipeline works at a larger scale, and every answer says where its facts come from.</p>
+<p><b>Limitations.</b> All story facts come from one text, and MET and VISITED have no date or place. Rule R1 assumes one adult per
+small planet. The test set is small (10 questions) and was graded by one person, so the accuracy is an indication, not a benchmark.
+We used small local models (8B and 14B) on a laptop; the bigger one did not help.</p>
+<p><b>Conclusion.</b> The project scales Assignment 4 to a hand-written graph of {len(nodes)} nodes, a three-level ontology that every
+relationship obeys, three chained rules, links to {len(links)} Wikidata items and a chatbot that tells book, rule and Wikidata facts
+apart, with measured gains from indexes and schema pruning. The course repository <code>turhansultan/INF528</code> had no commits on
+21 December 2026 and GitHub does not allow forking an empty repository, so the Pull Request could not be opened yet
+(<code>final/PULL_REQUEST.md</code>).</p>
 
 <h2>References</h2>
 <p class="small">[1] Wikipedia contributors, "The Little Prince", English Wikipedia, accessed December 2026 (source text).
