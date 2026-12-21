@@ -27,7 +27,8 @@ graph = (FINAL / "report/full_graph.png").resolve().as_uri()
 
 eval_rows = "".join(
     f"<tr><td>{t['id']}</td><td>{E(t['type'])}</td><td>{'✔' if grades['full'][t['id']]['correct'] else '✘'}</td>"
-    f"<td>{'✔' if grades['pruned'][t['id']]['correct'] else '✘'}</td></tr>" for t in full)
+    f"<td>{'✔' if grades['pruned'][t['id']]['correct'] else '✘'}</td>"
+    f"<td>{'✔' if grades['coder_full'][t['id']]['correct'] else '✘'}</td><td>{'✔' if grades['coder_pruned'][t['id']]['correct'] else '✘'}</td></tr>" for t in full)
 idx_rows = "".join(
     f"<tr><td>{E(q)}</td><td>{', '.join(b['scan_operators'])}</td><td>{b['db_hits']}</td>"
     f"<td>{', '.join(idx['after'][q]['scan_operators'])}</td><td>{idx['after'][q]['db_hits']}</td></tr>"
@@ -88,16 +89,19 @@ RealPerson · RealPlace · Work · Organization</pre></div>
 <li>Browser interface: step times, provenance badges, the subgraph behind each answer</li>
 <li><b>Schema pruning</b> option: only the part of the schema relevant to the question</li></ul>"""),
     ("Live example: a question answered from Wikidata", f"""<img class="full" src="{(FINAL / 'report/chatbot_wikidata.png').resolve().as_uri()}">"""),
-    ("Evaluation: 10 questions with gold answers", f"""<div class="cols"><div><table><tr><th>#</th><th>Type</th><th>Full</th><th>Pruned</th></tr>{eval_rows}</table></div>
-<div><p class="kpi">{ok_f}/{n}</p><p class="kpilabel">correct with the full schema</p>
-<p class="kpi">{ok_p}/{n}</p><p class="kpilabel">correct with the pruned schema</p>
+    ("Evaluation: 10 questions with gold answers", f"""<div class="cols"><div><table><tr><th>#</th><th>Type</th><th>8B full</th><th>8B pruned</th><th>14B full</th><th>14B pruned</th></tr>{eval_rows}</table></div>
+<div><p class="kpi">{ok_f}/{n}</p><p class="kpilabel">qwen3:8b, full schema</p>
+<p class="kpi">{ok_p}/{n}</p><p class="kpilabel">qwen3:8b, pruned schema</p>
 <p class="note">Round 1 (before fixing three bugs in our own code): {grades['round1']['full']}/{n} and {grades['round1']['pruned']}/{n}.</p>
-<p class="note">Graded by hand: correct only if every fact of the gold answer is there and nothing wrong is added.</p></div></div>"""),
+<p class="note">Graded by hand: correct only if every part of the question is answered correctly and nothing wrong is added. qwen2.5-coder:14b: 7/10 full, 5/10 pruned.</p></div></div>"""),
     ("Error analysis", f"""<h3>Round 1: {grades['round1']['full']}/{n} (full) and {grades['round1']['pruned']}/{n} (pruned): three bugs in our own code</h3>
 <ul><li>Typo checker took "born" for a misspelt name → only capitalised words are questioned now</li>
 <li>Path answers lost the inferred flag of their steps → the path template returns inferred and source per step</li>
 <li>Wikidata values under another column name were missed → provenance also reads the Cypher query</li></ul>
 <h3>Round 2: {ok_f}/{n} - the remaining errors</h3><ul style="font-size:14pt">{errors}</ul>"""),
+    ("Experiments in order: one change at a time", "<table class='big'><tr><th>#</th><th>What we tried</th><th>Full</th><th>Pruned</th><th>Why</th></tr>"
+     + "".join(f"<tr><td>{i}</td><td>{E(x['what'])}</td><td><b>{E(x['full'])}</b></td><td><b>{E(x['pruned'])}</b></td><td style='font-size:12pt'>{E(x['why_short'])}</td></tr>"
+               for i, x in enumerate(grades.get("experiments", []), 1)) + "</table>"),
     ("Performance 1: range indexes on name", f"""<table><tr><th>Query</th><th>Before</th><th>db hits</th><th>After</th><th>db hits</th></tr>{idx_rows}</table>
 <p class="note">PROFILE: NodeByLabelScan → NodeIndexSeek, db hits down by up to 77%. Times stay below 1 ms on 77 nodes.
 A query without labels cannot use an index (AllNodesScan) → the prompt asks the LLM for labels.</p>"""),
@@ -188,12 +192,16 @@ NOTES = [
      "and Neo4j almost none, and the drawing shows the part of the graph behind the answer, with the Wikidata edges dotted in green.",
      "badge = etiket · subgraph = graph'ın cevaba dayanak olan küçük parçası"),
     (f"I wrote ten questions with my own gold answers, two per question type. With the full schema {ok_f} of {n} answers were "
-     f"correct, with the pruned schema {ok_p} of {n}. I graded strictly: an answer is correct only if every fact of the gold "
-     "answer is there.",
+     f"correct, with the pruned schema {ok_p} of {n}. I graded strictly: an answer is correct only if it answers every part of the question and adds nothing wrong. "
+     "The last two columns are a larger model trained for code, which I explain in a moment.",
      "gold answer = doğru kabul edilen cevap · accuracy = doğruluk oranı"),
     ("Here are the wrong answers and their causes. The categories are the ones from the assignment: wrong Cypher, missing "
      "schema information, or the LLM adding something that is not in the result.",
      "hallucination = modelin sonuçta olmayan bir şey uydurması"),
+    ("This table shows the experiments in the order we ran them, changing one thing at a time. First the 8B model with our "
+     "first code, then the same model after fixing three bugs in our own code, then a model trained for code, "
+     "qwen2.5-coder with 14 billion parameters, with exactly the same code and questions.",
+     "experiment = deney · one change at a time = her seferinde tek değişiklik · parameter = model büyüklüğü ölçüsü"),
     ("For indexing I created range indexes on the name property and compared six typical queries with PROFILE. The first "
      "node is now found with an index seek instead of a label scan, and db hits fall by up to 77 percent. On a graph this "
      "small the time stays under one millisecond. A query without labels cannot use any index, so the prompt asks for labels.",

@@ -88,5 +88,113 @@
   "pruned": 6
  },
  "analysis": "Round 1 (before fixes, kept in results/eval_*_round1.*) scored 5/10 (full) and 6/10 (pruned). Three of the errors were in our own code, not in the LLM: (1) the typo checker took the word 'born' for a misspelt name and asked 'did you mean ...?' instead of running the query (found in a first partial run; now only capitalised words are questioned); (2) path answers lost the inferred flag of their steps, so the source line said 'book' for paths that use inferred MET or VISITED relationships (the path template now returns inferred and source per step); (3) Wikidata values returned under another column name (antoine_birth) were not recognised (provenance now also reads the Cypher query). After these fixes the score is 7/10 with both schemas. The three remaining errors are one LLM hallucination (Q6: the answer text calls an inferred step 'explicit') and two incorrect Cypher queries: Q8 picks the relationship by the question's verb ('make' -> MADE instead of DREW), and Q1 broke because a prompt rule we added for it ('also return X.description') led the model to write invalid Cypher, a reminder that each new rule must be re-tested on the whole set. No answer added facts that were not in the database result.",
- "pruning_remark": "Pruning cut the prompt by about 40% and the median Text2Cypher time by about 45% (25.5 s to 14.0 s) with the same accuracy (7/10). The time is spent mostly on reading the prompt, so fewer tokens means a faster answer. The times were measured separately from the test runs: during the pruned test run another program used the same local model, so four answers waited 200-1000 s in the queue; we therefore timed only the Text2Cypher call again, alternating full and pruned for every question (20 calls each). Ollama reuses the start of an identical prompt (prefix cache), which explains why a repeated prompt sometimes took only 5 s; alternating the modes spreads this effect over both. Pruning has a risk: if the question names no node, nothing can be pruned (we then send the full schema), and a question about a relationship the schema no longer shows could fail; in our set no answer changed because of pruning."
+ "pruning_remark": "Pruning cut the prompt by about 40% and the median Text2Cypher time by about 45% (25.5 s to 14.0 s) with the same accuracy (7/10). The time is spent mostly on reading the prompt, so fewer tokens means a faster answer. The times were measured separately from the test runs: during the pruned test run another program used the same local model, so four answers waited 200-1000 s in the queue; we therefore timed only the Text2Cypher call again, alternating full and pruned for every question (20 calls each). Ollama reuses the start of an identical prompt (prefix cache), which explains why a repeated prompt sometimes took only 5 s; alternating the modes spreads this effect over both. Pruning has a risk: if the question names no node, nothing can be pruned (we then send the full schema), and a question about a relationship the schema no longer shows could fail; in our set no answer changed because of pruning.",
+ "coder_full": {
+  "Q1": {
+   "correct": false,
+   "note": "Returned the description (lamp every 30 s) but not the planet's day length and 1440 sunsets: the 'special planet' part is missing (incomplete Cypher)."
+  },
+  "Q2": {
+   "correct": true,
+   "note": "Correct; says Wikidata."
+  },
+  "Q3": {
+   "correct": true,
+   "note": "Correct; inferred by R1."
+  },
+  "Q4": {
+   "correct": true,
+   "note": "Correct; inferred by R3 (does not name The Well)."
+  },
+  "Q5": {
+   "correct": true,
+   "note": "Correct 4-hop path; says the last step is inferred."
+  },
+  "Q6": {
+   "correct": false,
+   "note": "Path correct and the mixed provenance is right, but the LLM adds that the Geographer recommended Earth 'to the Narrator' and calls Saint-Exupery a 'mutual friend' (hallucination)."
+  },
+  "Q7": {
+   "correct": true,
+   "note": "Correct order 1-7."
+  },
+  "Q8": {
+   "correct": false,
+   "note": "Right Cypher (DREW), but the answer numbers the drawings by row order: it calls the crate 'the first drawing' (wrong fact)."
+  },
+  "Q9": {
+   "correct": true,
+   "note": "Correct: the Fox (no counts given)."
+  },
+  "Q10": {
+   "correct": true,
+   "note": "Correct: Antoine; says Wikidata (no dates given)."
+  }
+ },
+ "coder_pruned": {
+  "Q1": {
+   "correct": false,
+   "note": "Same as full: description returned, planet facts missing."
+  },
+  "Q2": {
+   "correct": true,
+   "note": "Correct; says Wikidata."
+  },
+  "Q3": {
+   "correct": true,
+   "note": "Correct; inferred by R1."
+  },
+  "Q4": {
+   "correct": true,
+   "note": "Correct; inferred by R3 (does not name The Well)."
+  },
+  "Q5": {
+   "correct": true,
+   "note": "Correct 4-hop path; says the last step is inferred."
+  },
+  "Q6": {
+   "correct": false,
+   "note": "Path correct and the mixed provenance is right, but the LLM adds that the Geographer recommended Earth 'to the Narrator' and calls Saint-Exupery a 'mutual friend' (hallucination)."
+  },
+  "Q7": {
+   "correct": false,
+   "note": "Incorrect Cypher: read visit_order from the prince instead of the planet, so the order came back empty and the answer said the graph has no order."
+  },
+  "Q8": {
+   "correct": false,
+   "note": "Right Cypher (DREW), but the answer numbers the drawings by row order: it calls the crate 'the first drawing' (wrong fact)."
+  },
+  "Q9": {
+   "correct": true,
+   "note": "Correct: the Fox (no counts given)."
+  },
+  "Q10": {
+   "correct": false,
+   "note": "Incorrect Cypher: used a variable it had not defined; the retry failed the same way, so no answer."
+  }
+ },
+ "experiments": [
+  {
+   "what": "qwen3:8b (local, Ollama), first version of the code",
+   "full": "5/10",
+   "pruned": "6/10",
+   "why": "Three bugs in our own code: the typo checker took 'born' for a misspelt name; path answers lost the inferred flag of their steps; Wikidata values under another column name were not recognised.",
+   "why_short": "3 bugs in our code (typo checker, path provenance, Wikidata detection)"
+  },
+  {
+   "what": "qwen3:8b after fixing the three bugs (+ rule 'return X.description')",
+   "full": "7/10",
+   "pruned": "7/10",
+   "why": "Two incorrect Cypher queries (Q8: verb 'make' -> MADE instead of DREW; Q1: the new description rule led to invalid Cypher) and one hallucination about provenance (Q6). Text2Cypher median 29.5 s.",
+   "why_short": "2 wrong Cypher (Q1, Q8), 1 provenance hallucination (Q6)"
+  },
+  {
+   "what": "qwen2.5-coder:14b (trained for code), same code and questions",
+   "full": "7/10",
+   "pruned": "5/10",
+   "why": "Fixed the two Cypher errors of qwen3 (Q8 uses DREW, Q1 returns the description) and every full-schema query ran on the first try, but made new answer-level errors (numbered the drawings by row order, added details in Q6) and, with the pruned schema, two new Cypher errors (Q7, Q10). About twice as slow: Text2Cypher median 60 s.",
+   "why_short": "Better Cypher, but new answer errors; pruned: 2 new Cypher errors; 2x slower"
+  }
+ ],
+ "experiments_remark": "A larger model trained for code wrote better Cypher (10/10 queries ran on the first try with the full schema, and it chose DREW for Q8), but it did not raise the accuracy: its answers made different mistakes, and it was more sensitive to the pruned schema (5/10). Since it is also about twice as slow on this laptop, qwen3:8b stays the default model. The remaining errors are spread over Cypher, answer writing and provenance, so the next step would be few-shot examples for the weak question types and a check of the answer against the result rather than a bigger model."
 }

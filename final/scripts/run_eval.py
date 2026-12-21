@@ -3,10 +3,12 @@ with the pruned schema; save every question, Cypher, result, answer, time and to
 
     python final/scripts/run_eval.py full      -> final/results/eval_full.json
     python final/scripts/run_eval.py pruned    -> final/results/eval_pruned.json
+    OLLAMA_MODEL=qwen2.5-coder:14b python final/scripts/run_eval.py full   -> eval_full_qwen25-coder-14b.json
 
 Correctness is judged by hand against the gold answers (final/results/gold_and_grades.json).
 """
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -59,4 +61,6 @@ if __name__ == "__main__":
         print(f"\n### {qid} {qtype}: {q}\nCYPHER: {t.cypher}\nRESULT: {json.dumps(t.result, default=str)[:300]}"
               f"\nANSWER: {t.answer}\nTIME {time.time() - t0:.1f}s TOKENS {t.tokens}", flush=True)
     driver.close()
-    (FINAL / "results" / f"eval_{mode}.json").write_text(json.dumps(out, indent=2, default=str, ensure_ascii=False))
+    tag = os.environ.get("OLLAMA_MODEL", "qwen3:8b")
+    suffix = "" if tag == "qwen3:8b" else "_" + tag.replace(":", "-").replace(".", "")
+    (FINAL / "results" / f"eval_{mode}{suffix}.json").write_text(json.dumps(out, indent=2, default=str, ensure_ascii=False))

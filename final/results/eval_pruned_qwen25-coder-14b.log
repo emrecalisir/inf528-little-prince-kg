@@ -1,0 +1,94 @@
+
+### Q1 Entity information: Who is the Lamplighter and what is special about his planet?
+CYPHER: MATCH (l:Inhabitant {name: 'The Lamplighter'})-[:LIVES_ON]->(p:Planet)
+RETURN l.name AS name, l.description AS description, p.name AS planet_name, p.description AS planet_description
+RESULT: [{"name": "The Lamplighter", "description": "Lights and puts out his lamp every 30 seconds", "planet_name": "Planet of the Lamplighter", "planet_description": null}]
+ANSWER: The Lamplighter lives on Planet of the Lamplighter and is responsible for lighting and extinguishing his lamp every 30 seconds. The planet's description is not provided in the database result.
+Source: explicit relationships written in the book (no inferred relationship was used).
+TIME 63.3s TOKENS {'prompt': 1445, 'output': 56, 'schema_chars': 2816}
+
+### Q2 Entity information (Wikidata): When and where was Antoine de Saint-Exupery born?
+CYPHER: MATCH (p:RealPerson {name: 'Antoine de Saint-Exupery'})-[:BORN_IN]->(place:RealPlace)
+RETURN p.birth_date AS birth_date, place.name AS birth_place, place.country_label AS country
+RESULT: [{"birth_date": "1900-06-29", "birth_place": "Lyon", "country": null}]
+ANSWER: Antoine de Saint-Exupery was born on June 29, 1900, in Lyon. The country associated with his birth place is listed as null in the database result. This information comes from Wikidata.
+Source: Wikidata (external knowledge base, source = 'wikidata'), not the book.
+TIME 71.3s TOKENS {'prompt': 1309, 'output': 57, 'schema_chars': 2330}
+
+### Q3 Relationship (inferred, R1): Did the Little Prince meet the King?
+CYPHER: MATCH (p:Character {name: 'The Little Prince'})-[m:MET]->(k:Character {name: 'The King'})
+RETURN p.name AS who, k.name AS met, m.inferred AS inferred, m.rule AS rule
+RESULT: [{"who": "The Little Prince", "met": "The King", "inferred": true, "rule": "R1: VISITED(c,p) AND LIVES_ON(i,p) AND Inhabitant(i) => MET(c,i)"}]
+ANSWER: Yes, the Little Prince met the King. This meeting was inferred based on the rule that if the Little Prince visited a place where the King lives and there is an inhabitant (the King) in that place, then they would meet.
+Source: this answer was produced by the graph's inference rules (inferred = true).
+TIME 77.7s TOKENS {'prompt': 1441, 'output': 57, 'schema_chars': 2828}
+
+### Q4 Relationship (chained rules R2+R3): Did the Little Prince visit the Sahara Desert?
+CYPHER: MATCH (p:Character {name: 'The Little Prince'})-[v:VISITED]->(s:EarthPlace {name: 'Sahara Desert'})
+RETURN p.name AS who, s.name AS visited, v.inferred AS inferred, v.rule AS rule
+RESULT: [{"who": "The Little Prince", "visited": "Sahara Desert", "inferred": true, "rule": "R3: VISITED(c,x) AND LOCATED_ON(x,y) => VISITED(c,y)"}]
+ANSWER: The Little Prince did visit the Sahara Desert, but this was inferred by an inference rule rather than being explicitly stated in the book. The rule used for this inference is R3, which suggests that if a character visits a place and that place is located on another entity, then the character has also visited that other entity.
+Source: this answer was produced by the graph's inference rules (inferred = true).
+TIME 73.1s TOKENS {'prompt': 1498, 'output': 61, 'schema_chars': 3082}
+
+### Q5 Path-finding (4 hops): How is Elizabeth Reynal connected to the Lamplighter?
+CYPHER: MATCH p = shortestPath((e:RealPerson {name: 'Elizabeth Reynal'})-[*..6]-(l:Inhabitant {name: 'The Lamplighter'}))
+WHERE all(r IN relationships(p) WHERE type(r) <> 'INSTANCE_OF')
+RETURN [r IN relationships(p) | startNode(r).name + ' -[' + type(r) + ']-> ' + endNode(r).name] AS steps,
+       [r IN relationships(p) | coalesce(r.inferred, false)] AS inferred,
+       [r IN relationships(p) | coalesce(r.source, 'book')] AS source
+RESULT: [{"steps": ["Elizabeth Reynal -[ENCOURAGED]-> Antoine de Saint-Exupery", "Antoine de Saint-Exupery -[INSPIRED]-> The Narrator", "The Little Prince -[MET]-> The Narrator", "The Little Prince -[MET]-> The Lamplighter"], "inferred": [false, false, false, true], "source": ["book", "book", "book", "book"
+ANSWER: Elizabeth Reynal encouraged Antoine de Saint-Exupery, who inspired The Narrator. The Little Prince then met both The Narrator and The Lamplighter. The connection between the Little Prince and the Lamplighter was inferred from the information provided in the book.
+Source: partly explicit relationships from the book and partly the graph's inference rules (rows with inferred = true come from a rule).
+TIME 97.3s TOKENS {'prompt': 1772, 'output': 134, 'schema_chars': 3966}
+
+### Q6 Path-finding (4 hops): How is Leon Werth connected to the Geographer?
+CYPHER: MATCH p = shortestPath((x {name: 'Leon Werth'})-[*..6]-(y {name: 'The Geographer'}))
+WHERE all(r IN relationships(p) WHERE type(r) <> 'INSTANCE_OF')
+RETURN [r IN relationships(p) | startNode(r).name + ' -[' + type(r) + ']-> ' + endNode(r).name] AS steps,
+       [r IN relationships(p) | coalesce(r.inferred, false)] AS inferred,
+       [r IN relationships(p) | coalesce(r.source, 'book')] AS source
+RESULT: [{"steps": ["Antoine de Saint-Exupery -[FRIEND_OF]-> Leon Werth", "Antoine de Saint-Exupery -[INSPIRED]-> The Narrator", "The Narrator -[VISITED]-> Earth", "The Geographer -[RECOMMENDED]-> Earth"], "inferred": [false, false, true, false], "source": ["book", "book", "book", "book"]}]
+ANSWER: Leon Werth is connected to the Geographer through Antoine de Saint-Exupery, who is their mutual friend. The connection involves several steps: Leon Werth is friends with Antoine de Saint-Exupery, who inspired the Narrator, who visited Earth, and the Geographer recommended Earth to the Narrator. This relationship chain includes both direct statements from the book and inferences based on the narrative's flow.
+Source: partly explicit relationships from the book and partly the graph's inference rules (rows with inferred = true come from a rule).
+TIME 96.4s TOKENS {'prompt': 1770, 'output': 126, 'schema_chars': 3959}
+
+### Q7 Listing: Which planets did the Little Prince visit, in order?
+CYPHER: MATCH (p:Character {name: 'The Little Prince'})-[:VISITED]->(pl:Planet)
+RETURN pl.name AS planet_name, p.visit_order AS visit_order
+ORDER BY visit_order
+RESULT: [{"planet_name": "Planet of the Tippler", "visit_order": null}, {"planet_name": "Planet of the Businessman", "visit_order": null}, {"planet_name": "Planet of the Conceited Man", "visit_order": null}, {"planet_name": "Planet of the Geographer", "visit_order": null}, {"planet_name": "Earth", "visit_or
+ANSWER: The graph does not contain the answer regarding the order in which the Little Prince visited the planets. The result shows the names of the planets but does not provide any information about the sequence of visits.
+Source: explicit relationships written in the book (no inferred relationship was used).
+TIME 56.7s TOKENS {'prompt': 1387, 'output': 48, 'schema_chars': 2663}
+
+### Q8 Listing: Which drawings did the narrator make and what does each one show?
+CYPHER: MATCH (n:Character {name: 'The Narrator'})-[:DREW]->(o:Object)
+RETURN o.name AS drawing, o.description AS description
+RESULT: [{"drawing": "The Crate Drawing", "description": "A crate with the sheep inside, drawn after three failed sheep"}, {"drawing": "Drawing Number Two", "description": "The inside of the boa constrictor"}, {"drawing": "Drawing Number One", "description": "A boa constrictor digesting an elephant; grown-u
+ANSWER: The narrator made three drawings. The first drawing shows a crate with a sheep inside, created after three failed attempts to draw the sheep. The second drawing depicts the inside of a boa constrictor. The third drawing illustrates a boa constrictor digesting an elephant, which grown-ups mistakenly interpret as a hat.
+Source: explicit relationships written in the book (no inferred relationship was used).
+TIME 57.2s TOKENS {'prompt': 1389, 'output': 39, 'schema_chars': 2658}
+
+### Q9 Comparison: Who has more relationships in the graph, the Fox or the Snake?
+CYPHER: MATCH (f:Character {name: 'The Fox'})
+WITH f, COUNT { (f)-[r]-() WHERE type(r) <> 'INSTANCE_OF' } AS foxCount
+MATCH (s:Character {name: 'The Snake'})
+WITH f, foxCount, s, COUNT { (s)-[r]-() WHERE type(r) <> 'INSTANCE_OF' } AS snakeCount
+RETURN 
+  CASE 
+    WHEN foxCount > snakeCount THEN 'The Fox'
+    ELSE 'The Snake'
+  END AS whoHasMoreRelationships,
+  foxCount AS foxRelationshipCount,
+  snakeCount AS snakeRelationshipCount
+RESULT: [{"whoHasMoreRelationships": "The Fox", "foxRelationshipCount": 5, "snakeRelationshipCount": 3}]
+ANSWER: The Fox has more relationships in the graph than the Snake, with 5 relationships compared to the Snake's 3.
+Source: explicit relationships written in the book (no inferred relationship was used).
+TIME 85.6s TOKENS {'prompt': 1450, 'output': 135, 'schema_chars': 2833}
+
+### Q10 Comparison (Wikidata): Who was born earlier, Antoine de Saint-Exupery or Consuelo de Saint-Exupery?
+CYPHER: 
+RESULT: []
+ANSWER: I could not build a working Cypher query for this question.
+TIME 94.8s TOKENS {'prompt': 2789, 'output': 164, 'schema_chars': 2357}

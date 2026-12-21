@@ -4,6 +4,7 @@ Modes alternate for every question (full, pruned, pruned, full) so that a busy m
     python final/scripts/pruning_timing.py   -> final/results/pruning_timing.json
 """
 import json
+import os
 import statistics
 import sys
 import time
@@ -42,5 +43,6 @@ for qid, _, q, _ in TESTS:
 summary = {m: {"median_seconds": statistics.median(r["seconds"] for r in rows if r["mode"] == m),
                "mean_prompt_tokens": statistics.mean(r["prompt_tokens"] for r in rows if r["mode"] == m)}
            for m in ("full", "pruned")}
-(FINAL / "results/pruning_timing.json").write_text(json.dumps({"summary": summary, "runs": rows}, indent=1))
+(FINAL / "results" / ("pruning_timing.json" if os.environ.get("OLLAMA_MODEL", "qwen3:8b") == "qwen3:8b"
+                        else "pruning_timing_" + os.environ["OLLAMA_MODEL"].replace(":", "-").replace(".", "") + ".json")).write_text(json.dumps({"summary": summary, "runs": rows}, indent=1))
 print(summary)

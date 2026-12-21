@@ -61,12 +61,16 @@ def main():
     first_try_full = sum(1 for t in full if t["attempts"] and t["attempts"][0]["error"] is None)
     first_try_pr = sum(1 for t in pruned if t["attempts"] and t["attempts"][0]["error"] is None)
 
+    exp_rows = "".join(f"<tr><td>{i}</td><td>{E(x['what'])}</td><td>{E(x['full'])}</td><td>{E(x['pruned'])}</td>"
+                       f"<td>{E(x['why'])}</td></tr>" for i, x in enumerate(grades.get("experiments", []), 1))
     eval_rows = ""
     for t in full:
         g = grades["full"][t["id"]]
         gp = grades["pruned"][t["id"]]
+        cf, cp = grades["coder_full"][t["id"]], grades["coder_pruned"][t["id"]]
         eval_rows += (f"<tr><td>{t['id']}</td><td>{E(t['type'])}</td><td>{E(t['question'])}</td>"
                       f"<td>{'✔' if g['correct'] else '✘'}</td><td>{'✔' if gp['correct'] else '✘'}</td>"
+                      f"<td>{'✔' if cf['correct'] else '✘'}</td><td>{'✔' if cp['correct'] else '✘'}</td>"
                       f"<td>{E(g['note'])}</td></tr>")
     idx_rows = ""
     for q, b in idx["before"].items():
@@ -90,7 +94,10 @@ def main():
             f"<p class='small'><b>Answer (pruned schema):</b> {E(tp['answer']).replace(chr(10), '<br>')}</p>"
             f"<p class='small'><b>Grade:</b> full {'correct' if grades['full'][t['id']]['correct'] else 'wrong'}, "
             f"pruned {'correct' if grades['pruned'][t['id']]['correct'] else 'wrong'}. "
-            f"{E(grades['pruned'][t['id']].get('pruned_note', ''))}</p></div>")
+            f"{E(grades['pruned'][t['id']].get('pruned_note', ''))}</p>"
+            f"<p class='small'><b>qwen2.5-coder:14b:</b> full {'correct' if grades['coder_full'][t['id']]['correct'] else 'wrong'}, "
+            f"pruned {'correct' if grades['coder_pruned'][t['id']]['correct'] else 'wrong'}. {E(grades['coder_full'][t['id']]['note'])}"
+            f"{(' Pruned: ' + E(grades['coder_pruned'][t['id']]['note'])) if grades['coder_pruned'][t['id']]['note'] != grades['coder_full'][t['id']]['note'] else ''}</p></div>")
     rules = (FINAL / "cypher/04_inference_rules.cypher").read_text()
     ttl = (FINAL / "ontology/little_prince_full.ttl").read_text()
     from graphrag import connect, GraphRAGChatbot, prune_schema  # schema example for the appendix
@@ -228,14 +235,22 @@ subgraph behind the answer with the Wikidata edges dotted in green.</p>
 <h2>5. Quantitative evaluation</h2>
 <p>We wrote {n} test questions with our own gold answers, two per question type (entity information, relationship,
 path-finding, listing, comparison); two of them need Wikidata, two need inferred relationships and two need 4-hop paths
-(Appendix B). Each answer was graded by hand against the gold answer: correct only if every fact in the gold answer is there and
-nothing wrong is added. <b>Accuracy: {ok_full}/{n} = {100 * ok_full / n:.0f}%</b> with the full schema and
+(Appendix B). Each answer was graded by hand against the gold answer: correct only if it answers every part of the question correctly and adds
+nothing wrong; supporting details of the gold answer (counts, dates, the <code>via</code> node) are noted but not required. <b>Accuracy: {ok_full}/{n} = {100 * ok_full / n:.0f}%</b> with the full schema and
 <b>{ok_pruned}/{n} = {100 * ok_pruned / n:.0f}%</b> with the pruned schema (Section 6), after one round of fixes
 (round 1: {grades['round1']['full']}/{n} and {grades['round1']['pruned']}/{n}).
-{first_try_full}/{n} queries ran on the first try with the full schema ({first_try_pr}/{n} pruned).</p>
-<table><tr><th>#</th><th>Type</th><th>Question</th><th>Full</th><th>Pruned</th><th>Cause of the error / remark</th></tr>
+{first_try_full}/{n} queries ran on the first try with the full schema ({first_try_pr}/{n} pruned). The table also shows a third
+experiment with a larger model trained for code, <code>qwen2.5-coder:14b</code> ({sum(v['correct'] for v in grades['coder_full'].values())}/{n} full,
+{sum(v['correct'] for v in grades['coder_pruned'].values())}/{n} pruned; its errors are listed in Appendix B).</p>
+<table><tr><th rowspan="2">#</th><th rowspan="2">Type</th><th rowspan="2">Question</th><th colspan="2">qwen3:8b</th><th colspan="2">coder:14b</th><th rowspan="2">qwen3:8b: cause of the error / remark</th></tr>
+<tr><th>full</th><th>pruned</th><th>full</th><th>pruned</th></tr>
 {eval_rows}</table>
 <p><b>Error analysis.</b> {E(grades['analysis'])}</p>
+<h3>Experiments in order</h3>
+<p>We changed one thing at a time and ran the whole test set again after each change (all logs in <code>final/results/</code>):</p>
+<table><tr><th>#</th><th>What we tried</th><th>Full schema</th><th>Pruned schema</th><th>Why (main causes)</th></tr>
+{exp_rows}</table>
+<p>{E(grades.get('experiments_remark', ''))}</p>
 
 <h2>6. Performance optimization</h2>
 <h3>6.1 Indexing</h3>
@@ -263,7 +278,7 @@ names used (Appendix C shows a pruned schema of {len(example_schema):,} characte
 <p>{E(grades['pruning_remark'])}</p>
 
 <h2>7. Limitations and conclusion</h2>
-<p>The graph is hand-built from one source text, so it holds only what that text says; MET and VISITED have no time or place
+<p>The graph is hand-built from one source text, so it holds only what that text says; a larger code model did not raise the accuracy (Section 5); MET and VISITED have no time or place
 properties. Rule R1 depends on the assumption of one adult per small planet. The test set is small (10 questions) and graded by
 one person, so the accuracy is an indication, not a benchmark; the times come from a laptop (M2, 16 GB) and an 8B model. Still,
 the project shows the full chain at a larger scale: a hand-written LPG of {len(nodes)} nodes, a three-level ontology with a

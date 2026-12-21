@@ -92,12 +92,13 @@ def run_cypher(driver, cypher: str, db: str | None = None) -> list[dict]:
 LAST_USAGE: dict = {}  # token counts of the last Ollama call (prompt_tokens, output_tokens)
 
 
-def llm_ollama(prompt: str, model: str = "qwen3:8b") -> str:
-    body = json.dumps({
-        "model": model, "stream": False, "think": False, "keep_alive": "60m",
-        "options": {"temperature": 0},
-        "messages": [{"role": "user", "content": prompt}],
-    }).encode()
+def llm_ollama(prompt: str, model: str | None = None) -> str:
+    model = model or os.environ.get("OLLAMA_MODEL", "qwen3:8b")  # e.g. OLLAMA_MODEL=qwen2.5-coder:14b
+    payload = {"model": model, "stream": False, "keep_alive": "60m", "options": {"temperature": 0},
+               "messages": [{"role": "user", "content": prompt}]}
+    if model.startswith("qwen3"):
+        payload["think"] = False  # qwen3 is a thinking model; we want the answer only
+    body = json.dumps(payload).encode()
     req = urllib.request.Request(os.environ.get("OLLAMA_URL", "http://localhost:11434") + "/api/chat",
                                  data=body, headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=300) as resp:
