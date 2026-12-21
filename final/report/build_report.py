@@ -63,6 +63,8 @@ def main():
 
     exp_rows = "".join(f"<tr><td>{i}</td><td>{E(x['what'])}</td><td>{E(x['full'])}</td><td>{E(x['pruned'])}</td>"
                        f"<td>{E(x['why'])}</td></tr>" for i, x in enumerate(grades.get("experiments", []), 1))
+    gold_rows = "".join(f"<tr><td>{t['id']}</td><td>{E(t['question'])}</td><td>{E(t['gold'])}</td>"
+                        f"<td>{'✔' if grades['full'][t['id']]['correct'] else '✘'}</td></tr>" for t in full)
     eval_rows = ""
     for t in full:
         g = grades["full"][t["id"]]
@@ -314,20 +316,30 @@ checked the Wikidata matches, wrote and checked the gold answers, went through t
 read, corrected and edited the report and the slides. Every query was run on Neo4j 5.26, and all numbers in this report come
 from those runs. The chatbot's own LLM in all reported tests was qwen3:8b, run locally with Ollama.</p>
 
-<h2 class="pb">Appendix A. Wikidata entity-linking table</h2>
+<h2 class="pb">Where to find the rest</h2>
+<table style="page-break-inside: avoid"><tr><th>What</th><th>File (in the ZIP and on GitHub)</th></tr>
+<tr><td>Whole graph as Cypher</td><td><code>final/cypher/export_full_graph.cypher</code></td></tr>
+<tr><td>Ontology (Turtle)</td><td><code>final/ontology/little_prince_full.ttl</code></td></tr>
+<tr><td>Inference rules</td><td><code>final/cypher/04_inference_rules.cypher</code></td></tr>
+<tr><td>Wikidata code and raw answer</td><td><code>final/wikidata/</code></td></tr>
+<tr><td>Chatbot</td><td><code>chatbot/graphrag.py</code>, <code>chatbot/web_app.py</code>, <code>chatbot/little_prince_graphrag.ipynb</code></td></tr>
+<tr><td>Benchmarks</td><td><code>final/results/index_benchmark.json</code>, <code>final/results/pruning_timing.json</code></td></tr></table>
+
+
+<h2>Appendix A. Wikidata entity-linking table</h2>
 <table><tr><th>Node</th><th>QID</th><th>How the item was chosen</th></tr>{link_rows}</table>
-<p class="small"><b>Relationships added from Wikidata ({len(wd_rels)}, all with source: "wikidata"):</b> {wd_rel_rows}.</p>
+<p class="small">The {len(wd_rels)} relationships added from Wikidata (all with <code>source: "wikidata"</code>) are listed in <code>final/cypher/05_wikidata_enrichment.cypher</code>.</p>
 
-<h2>Appendix B. Test set: gold answers, Cypher and answers</h2>
-{test_details}
+<h2>Appendix B. Test set and gold answers</h2>
+<table><tr><th>#</th><th>Question</th><th>Gold answer (written by us)</th><th>qwen3:8b</th></tr>{gold_rows}</table>
+<p class="small">The Cypher query, the raw result and the answer of both models for every question are in
+<code>final/results/eval_*.json</code>; the grades with reasons are in <code>final/results/grades.json</code>.</p>
 
-<h2>Appendix C. Schema given to the LLM</h2>
-<h3>Pruned schema for "When and where was Antoine de Saint-Exupery born?"</h3><pre>{E(example_schema)}</pre>
-<h3>Full schema</h3><pre>{E(full_schema)}</pre>
+<h2>Appendix C. Example of a pruned schema</h2>
+<p class="small">What the LLM receives for "When and where was Antoine de Saint-Exupery born?" ({len(example_schema):,} characters instead of
+{len(full_schema):,}). The full schema is in <code>final/results/schema_full.txt</code>.</p>
+<pre style="font-size:6.2pt; line-height:1.2">{E(example_schema)}</pre>
 
-<h2>Appendix D. Inference rules (Cypher)</h2><pre>{E(rules)}</pre>
-
-<h2>Appendix E. Ontology (Turtle, beginning)</h2><pre>{E(chr(10).join(ttl.split(chr(10))[:60]))}\n...</pre>
 </body></html>"""
     (FINAL / "report/report.html").write_text(page, encoding="utf-8")
     print("final/report/report.html written;", f"accuracy full {ok_full}/{n}, pruned {ok_pruned}/{n}; wrong (full): {wrong_full}")
