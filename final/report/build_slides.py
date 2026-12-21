@@ -18,6 +18,8 @@ full, pruned, grades, idx = load("eval_full.json"), load("eval_pruned.json"), lo
 n = len(full)
 ok_f = sum(1 for t in full if grades["full"][t["id"]]["correct"])
 ok_p = sum(1 for t in pruned if grades["pruned"][t["id"]]["correct"])
+ok_cf = sum(1 for v in grades["coder_full"].values() if v["correct"])
+ok_cp = sum(1 for v in grades["coder_pruned"].values() if v["correct"])
 tok_f = statistics.mean(t["tokens"]["prompt"] for t in full if t["tokens"].get("prompt"))
 tok_p = statistics.mean(t["tokens"]["prompt"] for t in pruned if t["tokens"].get("prompt"))
 pt = load("pruning_timing.json")["summary"]
@@ -89,11 +91,13 @@ RealPerson · RealPlace · Work · Organization</pre></div>
 <li>Browser interface: step times, provenance badges, the subgraph behind each answer</li>
 <li><b>Schema pruning</b> option: only the part of the schema relevant to the question</li></ul>"""),
     ("Live example: a question answered from Wikidata", f"""<img class="full" src="{(FINAL / 'report/chatbot_wikidata.png').resolve().as_uri()}">"""),
-    ("Evaluation: 10 questions with gold answers", f"""<div class="cols"><div><table><tr><th>#</th><th>Type</th><th>8B full</th><th>8B pruned</th><th>14B full</th><th>14B pruned</th></tr>{eval_rows}</table></div>
-<div><p class="kpi">{ok_f}/{n}</p><p class="kpilabel">qwen3:8b, full schema</p>
-<p class="kpi">{ok_p}/{n}</p><p class="kpilabel">qwen3:8b, pruned schema</p>
-<p class="note">Round 1 (before fixing three bugs in our own code): {grades['round1']['full']}/{n} and {grades['round1']['pruned']}/{n}.</p>
-<p class="note">Graded by hand: correct only if every part of the question is answered correctly and nothing wrong is added. qwen2.5-coder:14b: 7/10 full, 5/10 pruned.</p></div></div>"""),
+    ("Evaluation: two local LLMs × two schemas on 10 questions", f"""<div class="cols"><div><table><tr><th>#</th><th>Type</th><th>8B full</th><th>8B pruned</th><th>14B full</th><th>14B pruned</th></tr>{eval_rows}</table></div>
+<div><p class="note" style="margin-top:0">Both models run locally on the laptop (M2, 16 GB) with Ollama, temperature 0, same code and questions.</p>
+<table class="kpitable"><tr><th></th><th>full schema</th><th>pruned schema</th></tr>
+<tr><td><b>qwen3:8b</b><br><span class="small">general model</span></td><td class="kpi2">{ok_f}/{n}</td><td class="kpi2">{ok_p}/{n}</td></tr>
+<tr><td><b>qwen2.5-coder:14b</b><br><span class="small">trained for code</span></td><td class="kpi2">{ok_cf}/{n}</td><td class="kpi2">{ok_cp}/{n}</td></tr></table>
+<p class="note">Graded by hand against our gold answers: correct only if every part of the question is answered correctly and nothing wrong is added.
+Round 1 of qwen3:8b (before fixing three bugs in our own code): {grades['round1']['full']}/{n} and {grades['round1']['pruned']}/{n}.</p></div></div>"""),
     ("Error analysis", f"""<h3>Round 1: {grades['round1']['full']}/{n} (full) and {grades['round1']['pruned']}/{n} (pruned): three bugs in our own code</h3>
 <ul><li>Typo checker took "born" for a misspelt name → only capitalised words are questioned now</li>
 <li>Path answers lost the inferred flag of their steps → the path template returns inferred and source per step</li>
@@ -139,6 +143,7 @@ pre.tree { font-size: 15pt; line-height: 1.35; background: #f6f7fb; padding: 14p
 .chain { font-size: 16pt; background: #f6f7fb; padding: 8px 14px; border-radius: 8px; margin: 10px 0; }
 .chain span { color: #6b7280; font-size: 12pt; margin: 0 6px; }
 .flow { font-size: 17pt; background: #fff4d6; padding: 12px 16px; border-radius: 8px; }
+.kpitable td, .kpitable th { font-size: 15pt; vertical-align: middle; } .kpitable td.kpi2 { font-size: 40pt; font-weight: 700; text-align: center; } .small { font-size: 11pt; color: #6b7280; }
 .kpi { font-size: 54pt; font-weight: 700; margin: 10px 0 0; color: #1F2A44; } .kpilabel { font-size: 15pt; margin: 0 0 18px; color: #4b5563; }
 .red { color: #D7263D; font-weight: 600; } .green { color: #1e7a3c; font-weight: 600; }
 img.full { width: 100%; height: 6.0in; object-fit: contain; }
