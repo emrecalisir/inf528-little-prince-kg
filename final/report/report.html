@@ -1,16 +1,17 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>INF528 Final Project - The Little Prince</title>
 <style>
 @page { size: A4; margin: 16mm 16mm 15mm 16mm; }
-body { font-family: 'Times New Roman', Times, serif; font-size: 11pt; line-height: 1.3; color: #111; }
+body { font-family: 'Times New Roman', Times, serif; font-size: 11pt; line-height: 1.38; color: #111; }
 h1 { font-size: 15pt; text-align: center; margin: 0 0 2px; }
 .sub { text-align: center; font-size: 10pt; margin-bottom: 8px; }
-h2 { font-size: 11.5pt; margin: 9px 0 3px; page-break-after: avoid; }
-h3 { font-size: 10.4pt; margin: 6px 0 2px; }
-p { margin: 2px 0 4px; text-align: justify; }
+h2 { font-size: 12pt; margin: 14px 0 5px; page-break-after: avoid; }
+h3 { font-size: 11pt; margin: 10px 0 4px; page-break-after: avoid; }
+p { margin: 3px 0 7px; text-align: left; }
+code { font-size: 9.5pt; overflow-wrap: anywhere; }
 pre { font-family: Menlo, Consolas, monospace; font-size: 7.3pt; background: #f4f4f4; padding: 3px 6px;
        white-space: pre-wrap; margin: 3px 0; border-left: 2px solid #999; }
 table { border-collapse: collapse; width: 100%; font-size: 8.5pt; margin: 3px 0; }
-td, th { border: 1px solid #aaa; padding: 1.5px 4px; vertical-align: top; text-align: left; }
+td, th { border: 1px solid #aaa; padding: 3px 5px; vertical-align: top; text-align: left; }
 th { background: #e9e9e9; }
 .small { font-size: 8.3pt; }
 .test { border: 1px solid #ccc; padding: 3px 6px; margin: 4px 0; page-break-inside: avoid; }
@@ -19,7 +20,7 @@ th { background: #e9e9e9; }
 .pb { page-break-before: always; }
 .lead { font-style: italic; color: #333; border-left: 3px solid #E9A23B; padding-left: 7px; margin: 2px 0 5px; }
 .box { border: 1px solid #E9A23B; background: #fff8e6; padding: 4px 10px; margin: 4px 0 6px; font-size: 10.5pt; } .box ul { margin: 2px 0 2px 16px; }
-ul { margin: 2px 0 4px 18px; padding: 0; } li { margin: 1px 0; }
+ul { margin: 3px 0 7px 20px; padding: 0; } li { margin: 3px 0; }
 </style></head><body>
 
 <h1>Scaling the Knowledge Graph: a Full-Scale GraphRAG System<br>for <i>The Little Prince</i></h1>
@@ -52,7 +53,7 @@ the narrator's drawings, the glass globe and screen that protect the rose, the v
 stars. New in the real world: the people behind the book (Léon Werth, to whom it is dedicated; the publishers; the two boys who may
 have inspired the prince), the places where it was written and the original manuscript. Each node carries the labels of its class and
 of the parent classes (e.g. <code>:Place:Planet:Asteroid</code>), so it can be matched to the ontology.</p>
-<div class="fig"><img src="full_graph.png"></div>
+<div class="fig"><img src="full_graph.png" style="width:66%"></div>
 <p class="cap">Figure 1. The final KG: 61 hand-written nodes plus 16 places added from Wikidata. Colours show classes;
 red dashed edges were added by the rules, green dotted edges come from Wikidata.</p>
 
