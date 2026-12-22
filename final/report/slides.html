@@ -13,6 +13,8 @@ td, th { border-bottom: 1px solid #d5d9e2; padding: 6px 8px; text-align: left; v
 ul, ol { font-size: 17pt; line-height: 1.4; } li { margin-bottom: 6px; }
 .key { font-size: 17pt; background: #fff4d6; border-left: 6px solid #E9A23B; padding: 10px 16px; margin: 0 0 18px; line-height: 1.35; }
 ol.steps { font-size: 15.5pt; }
+.cols3 { display: flex; gap: 0.3in; } .cols3 > div { flex: 1; } .cols3 ul { font-size: 13.5pt; line-height: 1.3; padding-left: 20px; } .cols3 h3 { margin: 0 0 4px; }
+.next { background: #eef6ee; border-radius: 8px; padding: 2px 12px; }
 .note { font-size: 13pt; color: #4b5563; margin-top: 16px; }
 .cols { display: flex; gap: 0.5in; } .cols > div { flex: 1; }
 pre.tree { font-size: 15pt; line-height: 1.35; background: #f6f7fb; padding: 14px 18px; border-radius: 8px; }
@@ -86,11 +88,16 @@ A query without labels cannot use an index, so the prompt asks the LLM to always
 <tr><td>Correct answers</td><td>7/10</td><td>7/10</td></tr></table>
 <ul><li>The LLM spends most of its time reading the prompt, so a shorter prompt means a faster answer</li>
 <li>Same accuracy for qwen3:8b; the 14B model did worse with pruning (5/10)</li>
-<li>If a question names no node, nothing can be pruned and the full schema is sent</li></ul><div class="num">13</div></section><section class="slide"><h2 class="t">Limitations and conclusion</h2><p class="key">The whole pipeline works at a larger scale and every answer says where its facts come from. The next step is checking answers better, not a bigger model.</p><div class="cols"><div><h3>Limitations</h3><ul style="font-size:15pt"><li>All story facts come from one text (Wikipedia); MET and VISITED have no date or place</li>
-<li>Rule R1 assumes that each small planet has exactly one adult</li><li>Only 10 test questions, graded by hand</li>
-<li>Small local models (8B and 14B) on a laptop; the bigger one did not help</li></ul></div>
-<div><h3>Conclusion</h3><ul style="font-size:15pt"><li>Graph written by hand: 61 nodes, 101 relationships</li>
+<li>If a question names no node, nothing can be pruned and the full schema is sent</li></ul><div class="num">13</div></section><section class="slide"><h2 class="t">Limitations, conclusion and next steps</h2><p class="key">The whole pipeline works at a larger scale and every answer says where its facts come from. The next step is better information and checks for the model, not a bigger model.</p><div class="cols3"><div><h3>Limitations</h3><ul><li>All story facts come from one text; MET and VISITED have no date or place</li>
+<li>Rule R1 assumes one adult per small planet</li><li>Only 10 test questions, graded by hand</li>
+<li>Small local models (8B, 14B); the bigger one did not help</li></ul></div>
+<div><h3>Conclusion</h3><ul><li>Hand-written graph: 61 nodes, 101 relationships</li>
 <li>3-level ontology: every relationship passes its rule</li><li>3 rules in a chain add 10 new facts</li>
 <li>22 nodes linked to Wikidata; answers say book / rule / Wikidata</li>
-<li>Indexes: up to 77% less work; pruning: 40% shorter prompt, 45% faster</li></ul></div></div>
+<li>Indexes: up to 77% less work; pruning: 40% shorter prompt, 45% faster</li></ul></div>
+<div class="next"><h3>Next steps</h3><ul><li>Describe each relationship in the schema (DREW = the narrator's drawings)</li>
+<li>Example queries for every question type; check each query with EXPLAIN first</li>
+<li>Only the code states the source; a second step checks the answer against the result</li>
+<li>Neo4j full-text index and alternative names for name matching</li>
+<li>Run all tests automatically after every change, on a larger test set</li></ul></div></div>
 <p class="note">Code: github.com/emrecalisir/inf528-little-prince-kg (folder final/) · 7/10 correct with qwen3:8b</p><div class="num">14</div></section></body></html>
