@@ -106,8 +106,8 @@ RealPerson · RealPlace · Work · Organization</pre></div>
 <li><b>Long chains work</b>: questions like "How is X connected to Y?" over 4-5 steps</li>
 <li><b>Runs fully on the laptop</b>: local LLM with Ollama, no API key, no cost</li>
 <li>Browser page shows the time of each step and the part of the graph behind the answer</li></ul>"""),
-    ("Live example: a question answered from Wikidata", key("Question 10: the answer, its source badge (From Wikidata), how long each step took, and the part of the graph behind it.")
-     + f"""<img class="full" style="height:5.2in" src="{(FINAL / 'report/chatbot_wikidata.png').resolve().as_uri()}">"""),
+    ("Live example: a question answered from Wikidata", key("<b>Question 10:</b> <i>\"Who was born earlier, Antoine de Saint-Exupery or Consuelo de Saint-Exupery?\"</i><br>Below: the answer, its source badge (From Wikidata), how long each step took, and the part of the graph behind it.")
+     + f"""<img class="full" style="height:4.7in" src="{(FINAL / 'report/chatbot_wikidata.png').resolve().as_uri()}">"""),
     ("Evaluation: two local LLMs × two schemas on 10 questions", key("We wrote 10 questions with their correct answers ourselves, ran them on two models, and checked every answer by hand.")
      + f"""<div class="cols"><div><table><tr><th>#</th><th>Type</th><th>8B full</th><th>8B pruned</th><th>14B full</th><th>14B pruned</th></tr>{eval_rows}</table></div>
 <div><table class="kpitable"><tr><th></th><th>full schema</th><th>pruned schema</th></tr>
