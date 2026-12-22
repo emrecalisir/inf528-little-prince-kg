@@ -299,8 +299,15 @@ def prune_schema(schema: str, keep_names: list[str], name_labels: dict, question
     return "\n".join(result)
 
 
+def strip_accents(text: str) -> str:
+    """'Saint-Exupéry' -> 'Saint-Exupery': node names are stored without accents."""
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
+
+
 def link_entities(question: str, names: list[str], auto=0.8, margin=0.15, floor=0.5) -> dict:
     """Return {"linked": [(word, name, score)], "ambiguous": [(word, [(name, score), ...])]}."""
+    question = strip_accents(question)
     plain = {n: n.lower().replace("the ", "", 1) for n in names}
     q = question.lower()
     present = {n for n, p in plain.items() if p in q}  # names already written correctly in the question
@@ -407,6 +414,7 @@ class GraphRAGChatbot:
         self.name_labels = {r["name"]: r["labels"] for r in recs}
 
     def ask(self, question: str) -> Turn:
+        question = strip_accents(question)  # names in the graph have no accents
         turn, hint = Turn(question), ""
         turn.linking = link_entities(question, self.names)
         if turn.linking["ambiguous"]:
