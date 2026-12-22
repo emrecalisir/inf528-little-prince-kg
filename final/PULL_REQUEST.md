@@ -1,18 +1,10 @@
 # Pull Request to the course repository
 
-The deliverables ask to fork https://github.com/turhansultan/INF528, add the project in a separate folder
-and open a Pull Request.
+**Pull Request:** https://github.com/turhansultan/INF528/pull/8
 
-**Status (21 December 2026):** the course repository has no commits yet, and GitHub refuses to fork it:
+The course repository https://github.com/turhansultan/INF528 got its first commit on 21 December 2026 (19:18).
+Before that, GitHub refused to fork it ("Empty repositories cannot be forked"), which is why the Moodle
+submission of 21 December mentions that the Pull Request was not possible yet.
 
-```
-$ gh repo fork turhansultan/INF528 --clone=false
-failed to fork: HTTP 403: The repository exists, but it contains no Git content.
-Empty repositories cannot be forked.
-```
-
-A Pull Request needs a common history with the original repository, so it cannot be opened until the
-course repository has a first commit. Everything is ready for it: the project lives in the public repository
-https://github.com/emrecalisir/inf528-little-prince-kg (folder `final/`), and as soon as the course repository
-has a first commit the folder will be added as `Topic7_The_Little_Prince/` in a fork and the Pull Request link
-will be added here.
+On 22 December 2026 the repository was forked to https://github.com/emrecalisir/INF528, the project was added
+in the folder `The_Little_Prince_KG/` (branch `little-prince-final`) and the Pull Request above was opened.

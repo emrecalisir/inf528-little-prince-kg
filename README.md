@@ -5,7 +5,7 @@ Repository: https://github.com/emrecalisir/inf528-little-prince-kg
 INF 528 Advanced Topics in Computer Engineering, Assignment 4 (topic 7: *The Little Prince*).
 
 > **Final project:** the full-scale version (61 hand-written nodes, 3-level ontology, 3 chained rules,
-> Wikidata enrichment, evaluation with gold answers, indexing and schema pruning) is in [`final/`](final/README.md).
+> Wikidata enrichment, evaluation with gold answers, indexing and schema pruning) is in [`final/`](final/README.md). Pull Request to the course repository: https://github.com/turhansultan/INF528/pull/8
 
 **LPG + Ontology + Inference = Knowledge Graph**, then a GraphRAG (Text2Cypher) chatbot on top of it:
 `user question -> LLM writes Cypher -> Neo4j -> LLM writes a grounded answer`.

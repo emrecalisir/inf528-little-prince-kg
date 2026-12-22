@@ -7,7 +7,7 @@ This folder scales up Assignment 4 (repository root) into a full GraphRAG system
 optional Wikidata enrichment.
 
 - GitHub repository: https://github.com/emrecalisir/inf528-little-prince-kg (this folder: `final/`)
-- Pull Request to the course repository: not possible yet, the course repository is empty and GitHub refuses to fork an empty repository (details in `PULL_REQUEST.md`)
+- Pull Request to the course repository: https://github.com/turhansultan/INF528/pull/8 (folder `The_Little_Prince_KG/`)
 
 | | Final project | One-person minimum |
 |---|---|---|
