@@ -193,63 +193,62 @@ print(len(SLIDES), "slides -> final/report/slides.html")
 
 # ------------------------------------------------------------------ speaker notes (English script + Turkish terms)
 NOTES = [
-    ("Good morning. For the final project I continued with my Assignment 4 topic, The Little Prince, and scaled the small "
-     "knowledge graph into a full GraphRAG system: a bigger hand-written graph, a deeper ontology with chained rules, "
-     "links to Wikidata, an evaluation with gold answers and two performance optimizations.",
-     "GraphRAG = graph'tan bilgi çekip LLM'e veren sistem · scale up = büyütmek"),
-    ("This table compares Assignment 4 with the final project and with the one-person minimum. I used the whole Wikipedia "
-     "article instead of five pages, so the hand-written graph grew from 29 to 61 nodes and from 43 to 101 relationships, "
-     "which is above even the three-person requirement. I also did the two parts that are optional for one person: "
-     "Wikidata and schema pruning.",
-     "minimum = ödevin istediği en az değer · optional = isteğe bağlı"),
-    ("This is the whole graph. Blue is the story, purple is the real world behind the book: the author, his wife Consuelo, "
-     "Léon Werth to whom the book is dedicated, the publisher and the places where it was written. Red dashed edges were "
-     "created by the rules, green dotted edges come from Wikidata.",
-     "node = düğüm · edge/relationship = ilişki (ok)"),
-    ("The ontology has sixteen classes on three levels: for example Place, then Planet, then Asteroid for B-612. Every "
-     "relationship type has a domain, the class the arrow may start from, and a range, the class it may point to. "
-     "A Cypher query checked all relationships against these rules and found zero violations.",
-     "class = sınıf · domain = okun çıkabileceği sınıf · range = okun gidebileceği sınıf · violation = kural ihlali"),
-    ("The rules work as a chain. R2 is transitive: the well is in the Sahara and the Sahara is on Earth, so the well is on "
-     "Earth. R3 uses it: the text only says the prince was at the well, so the graph infers that he visited the Sahara. "
-     "R1 from Assignment 4 then turns planet visits into meetings with the single inhabitant. Together they add ten "
-     "relationships, each marked inferred true with the rule that made it.",
-     "transitive = geçişli (a→b, b→c ise a→c) · chained = birbirini besleyen · inferred = kuralla çıkarılan"),
-    ("For Wikidata I linked 22 nodes to their QIDs. The prince and the rose are not found by name, so I used a SPARQL query "
-     "for items that appear in the novel. The main problem was ambiguity: The Little Prince is also two films, an opera and "
-     "a TV series, and Saint-Amour is five different places, so I used the descriptions and facts from my text. Wikidata "
-     "added birth and death dates and 18 relationships such as Saint-Exupéry born in Lyon, all marked source wikidata.",
-     "QID = Wikidata kimlik numarası · ambiguity = aynı adı taşıyan birden çok kayıt · SPARQL = Wikidata'nın sorgu dili"),
-    ("The chatbot keeps the Text2Cypher flow. New is that the source line now tells three cases apart: written in the book, "
-     "inferred by a rule, or taken from Wikidata. It is computed in code, not by the LLM. Paths can now be up to six hops, "
-     "and entity linking corrects typos before the LLM is called. If time allows I can show the browser interface live.",
-     "Text2Cypher = soruyu Cypher sorgusuna çeviren LLM adımı · entity linking = sorudaki adı graph'taki düğüme eşlemek · hop = adım"),
-    ("Here is a real answer from the browser interface to a question that needs Wikidata: who was born earlier, Antoine or "
-     "Consuelo. The green badge says the facts come from Wikidata, the step times show that the LLM takes almost all the time "
-     "and Neo4j almost none, and the drawing shows the part of the graph behind the answer, with the Wikidata edges dotted in green.",
-     "badge = etiket · subgraph = graph'ın cevaba dayanak olan küçük parçası"),
-    (f"I wrote ten questions with my own gold answers, two per question type. With the full schema {ok_f} of {n} answers were "
-     f"correct, with the pruned schema {ok_p} of {n}. I graded strictly: an answer is correct only if it answers every part of the question and adds nothing wrong. "
-     "The last two columns are a larger model trained for code, which I explain in a moment.",
-     "gold answer = doğru kabul edilen cevap · accuracy = doğruluk oranı"),
-    ("Here are the wrong answers and their causes. The categories are the ones from the assignment: wrong Cypher, missing "
-     "schema information, or the LLM adding something that is not in the result.",
-     "hallucination = modelin sonuçta olmayan bir şey uydurması"),
-    ("This table shows the experiments in the order we ran them, changing one thing at a time. First the 8B model with our "
-     "first code, then the same model after fixing three bugs in our own code, then a model trained for code, "
-     "qwen2.5-coder with 14 billion parameters, with exactly the same code and questions.",
-     "experiment = deney · one change at a time = her seferinde tek değişiklik · parameter = model büyüklüğü ölçüsü"),
-    ("For indexing I created range indexes on the name property and compared six typical queries with PROFILE. The first "
-     "node is now found with an index seek instead of a label scan, and db hits fall by up to 77 percent. On a graph this "
-     "small the time stays under one millisecond. A query without labels cannot use any index, so the prompt asks for labels.",
-     "index seek = indeksten doğrudan bulma · label scan = o etiketteki tüm düğümleri tarama · db hits = veritabanına erişim sayısı"),
-    (f"Schema pruning gives the LLM only the part of the schema that matches the question. Prompt tokens fell from about "
-     f"{tok_f:,.0f} to {tok_p:,.0f} and the median time of the Cypher step went from {t2c_f:.1f} to {t2c_p:.1f} seconds, with the same accuracy.",
-     "schema pruning = şemanın yalnızca ilgili kısmını vermek · token = modelin okuduğu metin parçası"),
-    ("To conclude: the limitations are one source text, the one-adult assumption of R1 and a small test set graded by one "
-     "person. But the whole chain now works at a larger scale, and every answer says whether it comes from the book, from a "
-     "rule or from Wikidata. Thank you, I am happy to take questions.",
-     "limitation = sınırlılık"),
+ (
+  "Good morning. My topic is The Little Prince. In Assignment 4 I built a small knowledge graph and a chatbot. For the final project I made it much bigger and better: more data, more rules, facts from Wikidata, a real test, and speed improvements.",
+  "knowledge graph = bilgi graph'ı · chatbot = soru-cevap programı"
+ ),
+ (
+  "This slide shows what changed. I used the whole Wikipedia article, about four times more text. I wrote 61 nodes and 101 relationships by hand; the minimum for one person is 25 and 40. I also did the two optional parts: Wikidata and schema pruning.",
+  "node = düğüm · relationship = ilişki · optional = isteğe bağlı"
+ ),
+ (
+  "This is the whole graph. On the left is the story: the prince, the planets, the fox. On the right is the real world: the author, his wife, his friend Léon Werth, the publishers. Red dashed lines were added by my rules. Green dotted lines come from Wikidata.",
+  "dashed = kesikli · dotted = noktalı"
+ ),
+ (
+  "The ontology is like a dictionary for the graph. It says which kinds of things exist, for example Place, then Planet, then Asteroid. It also says which links are allowed: WROTE must go from a real person to a book. I checked all 119 links with a Cypher query. There were zero mistakes.",
+  "ontology = kavram sözlüğü · class = sınıf · domain = okun başladığı sınıf · range = okun bittiği sınıf"
+ ),
+ (
+  "The rules find facts that the book does not say directly. R2: if the well is in the Sahara and the Sahara is on Earth, the well is on Earth. R3: the prince was at the well, so he visited the Sahara. R1: if he visited the King's planet, he met the King. The rules work as a chain and add 10 new facts, each marked inferred true.",
+  "rule = kural · inferred = kuralla çıkarılan · chain = zincir"
+ ),
+ (
+  "Wikidata is a free public knowledge base. I matched 22 of my nodes to Wikidata items. Some names were tricky: The Little Prince is also two films and an opera, so I chose the 1943 novel. Then I copied extra facts, like birth dates and birth places. For example: Saint-Exupéry was born in Lyon. Every fact now has a source: the book, a rule, or Wikidata.",
+  "QID = Wikidata kimlik numarası · knowledge base = bilgi tabanı · source = kaynak"
+ ),
+ (
+  "This is how the chatbot answers. You ask a question in English. The LLM turns it into a database query in Cypher. Neo4j finds the facts. Then the LLM writes the answer using only those facts. Every answer says where the facts come from. My code decides this, not the LLM. Everything runs on my laptop, with no cost.",
+  "LLM = büyük dil modeli · query = sorgu · Cypher = Neo4j'nin sorgu dili"
+ ),
+ (
+  "Here is a real example. The question needs Wikidata: who was born earlier, Antoine or Consuelo? The answer is correct, the green badge says From Wikidata, and you can see how long each step took. Almost all the time is the LLM; Neo4j takes almost no time.",
+  "badge = etiket · step = adım"
+ ),
+ (
+  "I wrote 10 test questions with the correct answers myself, two for each question type. I tested two local models. The 8B model got 7 out of 10, with the full and with the short schema. The bigger 14B code model also got 7 with the full schema, but only 5 with the short one. I graded strictly: an answer must be fully right.",
+  "gold answer = doğru kabul edilen cevap · accuracy = doğruluk · local = bilgisayarda çalışan"
+ ),
+ (
+  "In the first run I got only 5 out of 10. Most errors were bugs in my own code, for example my typo checker thought the word born was a misspelled name. After fixing three bugs I got 7. Three errors remain: two queries were wrong, and once the model said a rule-made fact was written in the book.",
+  "bug = kod hatası · typo = yazım hatası"
+ ),
+ (
+  "I changed one thing at a time and ran all 10 questions again. First run: 5 out of 10. After my bug fixes: 7 out of 10. Then I tried a bigger model made for code. It wrote better queries, but worse answers, and it was two times slower. So I kept the smaller model.",
+  "experiment = deney · one at a time = her seferinde bir şey"
+ ),
+ (
+  "An index works like the index at the back of a book. Neo4j can jump straight to a node by its name, instead of reading all the nodes. I measured six typical queries before and after. The work went down by up to 77 percent. The time is under one millisecond anyway, because the graph is small.",
+  "index = dizin · work (db hits) = veritabanına erişim sayısı"
+ ),
+ (
+  "Schema pruning means giving the LLM only the part of the graph description that the question needs. The prompt became about 40 percent shorter, and writing the query became about 45 percent faster, from 25 to 14 seconds. The accuracy stayed the same.",
+  "schema = graph'ın tarifi · prompt = modele verilen metin · pruning = budama"
+ ),
+ (
+  "To finish: there are some limits. All story facts come from one text, I had only 10 test questions, and I used small models on a laptop. But the whole pipeline works at a bigger scale, and every answer says where its facts come from. The next step is checking answers better, not a bigger model. Thank you. I am happy to answer your questions.",
+  "limitation = sınırlılık · pipeline = baştan sona akış"
+ )
 ]
 notes_html = "".join(f"<div class='n'><h3>Slide {i}: {E(SLIDES[i - 1][0] if SLIDES[i - 1][0] != 'title' else 'Title')}</h3>"
                      f"<p>{E(en)}</p><p class='tr'><b>Terimler (TR):</b> {E(tr)}</p></div>"
