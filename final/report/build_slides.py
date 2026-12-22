@@ -193,62 +193,62 @@ print(len(SLIDES), "slides -> final/report/slides.html")
 
 # ------------------------------------------------------------------ speaker notes (English script + Turkish terms)
 NOTES = [
- (
-  "Good morning. My topic is The Little Prince. In Assignment 4 I built a small knowledge graph and a chatbot. For the final project I made it much bigger and better: more data, more rules, facts from Wikidata, a real test, and speed improvements.",
+ [
+  "Good morning. The topic is The Little Prince. Assignment 4 built a small knowledge graph and a chatbot. The final project makes it much bigger and better: more data, more rules, facts from Wikidata, a real test, and speed improvements.",
   "knowledge graph = bilgi graph'ı · chatbot = soru-cevap programı"
- ),
- (
-  "This slide shows what changed. I used the whole Wikipedia article, about four times more text. I wrote 61 nodes and 101 relationships by hand; the minimum for one person is 25 and 40. I also did the two optional parts: Wikidata and schema pruning.",
+ ],
+ [
+  "This slide shows what changed. The source is now the whole Wikipedia article, about four times more text. The graph has 61 nodes and 101 relationships, all written by hand; the minimum for one person is 25 and 40. The two optional parts, Wikidata and schema pruning, are also included.",
   "node = düğüm · relationship = ilişki · optional = isteğe bağlı"
- ),
- (
-  "This is the whole graph. On the left is the story: the prince, the planets, the fox. On the right is the real world: the author, his wife, his friend Léon Werth, the publishers. Red dashed lines were added by my rules. Green dotted lines come from Wikidata.",
+ ],
+ [
+  "This is the whole graph. On the left is the story: the prince, the planets, the fox. On the right is the real world: the author, his wife, his friend Léon Werth, the publishers. Red dashed lines come from the rules. Green dotted lines come from Wikidata.",
   "dashed = kesikli · dotted = noktalı"
- ),
- (
-  "The ontology is like a dictionary for the graph. It says which kinds of things exist, for example Place, then Planet, then Asteroid. It also says which links are allowed: WROTE must go from a real person to a book. I checked all 119 links with a Cypher query. There were zero mistakes.",
+ ],
+ [
+  "The ontology is like a dictionary for the graph. It says which kinds of things exist, for example Place, then Planet, then Asteroid. It also says which links are allowed: WROTE must go from a real person to a book. A Cypher query checks all 119 links against these rules. The result: zero mistakes.",
   "ontology = kavram sözlüğü · class = sınıf · domain = okun başladığı sınıf · range = okun bittiği sınıf"
- ),
- (
-  "The rules find facts that the book does not say directly. R2: if the well is in the Sahara and the Sahara is on Earth, the well is on Earth. R3: the prince was at the well, so he visited the Sahara. R1: if he visited the King's planet, he met the King. The rules work as a chain and add 10 new facts, each marked inferred true.",
+ ],
+ [
+  "The rules find facts that the book does not say directly. R2: the well is in the Sahara and the Sahara is on Earth, so the well is on Earth. R3: the prince was at the well, so he visited the Sahara. R1: he visited the King's planet, so he met the King. The rules work as a chain and add 10 new facts, each marked inferred true.",
   "rule = kural · inferred = kuralla çıkarılan · chain = zincir"
- ),
- (
-  "Wikidata is a free public knowledge base. I matched 22 of my nodes to Wikidata items. Some names were tricky: The Little Prince is also two films and an opera, so I chose the 1943 novel. Then I copied extra facts, like birth dates and birth places. For example: Saint-Exupéry was born in Lyon. Every fact now has a source: the book, a rule, or Wikidata.",
+ ],
+ [
+  "Wikidata is a free public knowledge base. 22 nodes are matched to Wikidata items. Some names are tricky: The Little Prince is also two films and an opera, so the 1943 novel was chosen. Extra facts, like birth dates and birth places, come from Wikidata. For example: Saint-Exupéry was born in Lyon. Every fact now has a source: the book, a rule, or Wikidata.",
   "QID = Wikidata kimlik numarası · knowledge base = bilgi tabanı · source = kaynak"
- ),
- (
-  "This is how the chatbot answers. You ask a question in English. The LLM turns it into a database query in Cypher. Neo4j finds the facts. Then the LLM writes the answer using only those facts. Every answer says where the facts come from. My code decides this, not the LLM. Everything runs on my laptop, with no cost.",
+ ],
+ [
+  "This is how the chatbot answers. A question comes in English. The LLM turns it into a database query in Cypher. Neo4j finds the facts. Then the LLM writes the answer using only those facts. Every answer says where the facts come from; the code decides this, not the LLM. Everything runs locally on a laptop, with no cost.",
   "LLM = büyük dil modeli · query = sorgu · Cypher = Neo4j'nin sorgu dili"
- ),
- (
-  "Here is a real example. The question needs Wikidata: who was born earlier, Antoine or Consuelo? The answer is correct, the green badge says From Wikidata, and you can see how long each step took. Almost all the time is the LLM; Neo4j takes almost no time.",
+ ],
+ [
+  "Here is a real example. The question needs Wikidata: who was born earlier, Antoine or Consuelo? The answer is correct, the green badge says From Wikidata, and the time of each step is shown. Almost all the time is the LLM; Neo4j takes almost no time.",
   "badge = etiket · step = adım"
- ),
- (
-  "I wrote 10 test questions with the correct answers myself, two for each question type. I tested two local models. The 8B model got 7 out of 10, with the full and with the short schema. The bigger 14B code model also got 7 with the full schema, but only 5 with the short one. I graded strictly: an answer must be fully right.",
+ ],
+ [
+  "The test set has 10 questions with correct answers, two for each question type. Two local models were tested. The 8B model gets 7 out of 10, with the full and with the short schema. The bigger 14B code model also gets 7 with the full schema, but only 5 with the short one. The grading is strict: an answer must be fully right.",
   "gold answer = doğru kabul edilen cevap · accuracy = doğruluk · local = bilgisayarda çalışan"
- ),
- (
-  "In the first run I got only 5 out of 10. Most errors were bugs in my own code, for example my typo checker thought the word born was a misspelled name. After fixing three bugs I got 7. Three errors remain: two queries were wrong, and once the model said a rule-made fact was written in the book.",
+ ],
+ [
+  "The first run gave only 5 out of 10. Most errors were bugs in the code, not in the model; for example, the typo checker took the word born for a misspelled name. After fixing three bugs the score is 7. Three errors remain: two queries are wrong, and once the model calls a rule-made fact written in the book.",
   "bug = kod hatası · typo = yazım hatası"
- ),
- (
-  "I changed one thing at a time and ran all 10 questions again. First run: 5 out of 10. After my bug fixes: 7 out of 10. Then I tried a bigger model made for code. It wrote better queries, but worse answers, and it was two times slower. So I kept the smaller model.",
+ ],
+ [
+  "The experiments changed one thing at a time, and all 10 questions ran again after each change. First run: 5 out of 10. After the bug fixes: 7 out of 10. Then a bigger model made for code: better queries, but worse answers, and two times slower. So the smaller model stays.",
   "experiment = deney · one at a time = her seferinde bir şey"
- ),
- (
-  "An index works like the index at the back of a book. Neo4j can jump straight to a node by its name, instead of reading all the nodes. I measured six typical queries before and after. The work went down by up to 77 percent. The time is under one millisecond anyway, because the graph is small.",
+ ],
+ [
+  "An index works like the index at the back of a book. Neo4j can jump straight to a node by its name, instead of reading all the nodes. Six typical queries were measured before and after. The work goes down by up to 77 percent. The time is under one millisecond anyway, because the graph is small.",
   "index = dizin · work (db hits) = veritabanına erişim sayısı"
- ),
- (
-  "Schema pruning means giving the LLM only the part of the graph description that the question needs. The prompt became about 40 percent shorter, and writing the query became about 45 percent faster, from 25 to 14 seconds. The accuracy stayed the same.",
+ ],
+ [
+  "Schema pruning means giving the LLM only the part of the graph description that the question needs. The prompt becomes about 40 percent shorter, and writing the query becomes about 45 percent faster, from 25 to 14 seconds. The accuracy stays the same.",
   "schema = graph'ın tarifi · prompt = modele verilen metin · pruning = budama"
- ),
- (
-  "To finish: there are some limits. All story facts come from one text, I had only 10 test questions, and I used small models on a laptop. But the whole pipeline works at a bigger scale, and every answer says where its facts come from. The next step is checking answers better, not a bigger model. Thank you. I am happy to answer your questions.",
+ ],
+ [
+  "To finish: there are some limits. All story facts come from one text, there are only 10 test questions, and the models are small and run on a laptop. But the whole pipeline works at a bigger scale, and every answer says where its facts come from. The next step is checking answers better, not a bigger model. Thank you. Questions are welcome.",
   "limitation = sınırlılık · pipeline = baştan sona akış"
- )
+ ]
 ]
 notes_html = "".join(f"<div class='n'><h3>Slide {i}: {E(SLIDES[i - 1][0] if SLIDES[i - 1][0] != 'title' else 'Title')}</h3>"
                      f"<p>{E(en)}</p><p class='tr'><b>Terimler (TR):</b> {E(tr)}</p></div>"
