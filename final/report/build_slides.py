@@ -234,8 +234,8 @@ NOTES = [
   "bug = kod hatası · typo = yazım hatası"
  ],
  [
-  "The experiments changed one thing at a time, and all 10 questions ran again after each change. First run: 5 out of 10. After the bug fixes: 7 out of 10. Then a bigger model made for code: better queries, but worse answers, and two times slower. So the smaller model stays.",
-  "experiment = deney · one at a time = her seferinde bir şey"
+  "This slide lists the experiments in the order they were run. Only one thing changed each time, and all 10 questions ran again with both the full and the pruned schema. Row 1: the first version scored 5 out of 10 with the full schema and 6 with the pruned one. The difference is one question, Q10, and it is chance, not pruning: with the pruned schema the model happened to return a column that the code recognised as Wikidata. The real problems were three bugs in the code. Row 2: after fixing these bugs, both schemas give 7 out of 10. The remaining errors are two wrong queries and one wrong claim about the source. Row 3: the same code and questions with a bigger model trained for code, qwen2.5-coder 14B. It writes better queries, and every query runs on the first try, but its answers have new mistakes; with the pruned schema it also makes two more query errors, so it gets 5. It is about two times slower too, so the smaller qwen3 8B model stays. All models run locally with Ollama.",
+  "experiment = deney · run = tur · pruned schema = kısaltılmış şema · first try = ilk denemede · chance = şans"
  ],
  [
   "An index works like the index at the back of a book. Neo4j can jump straight to a node by its name, instead of reading all the nodes. Six typical queries were measured before and after. The work goes down by up to 77 percent. The time is under one millisecond anyway, because the graph is small.",
