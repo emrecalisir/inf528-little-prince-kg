@@ -26,14 +26,14 @@ img.full { width: 100%; height: 6.0in; object-fit: contain; }
 .num { position: absolute; right: 0.5in; bottom: 0.3in; font-size: 10pt; color: #9aa3b5; }</style></head><body><section class="slide title"><div class="titlebox"><h1>Scaling the Knowledge Graph</h1>
 <h2>A full-scale GraphRAG system for <i>The Little Prince</i></h2>
 <p>INF 528 · Final Project · Topic 7<br>Emre Çalışır (26421004) · Galatasaray University · December 2026</p></div>
-<img class="cover" src="file:///Users/emrecalisir/masterrr/inf528-little-prince-kg/figures/images/cover_first_edition.jpg"><p class="credit">Cover of the 1943 first edition (Reynal &amp; Hitchcock), low-resolution, for discussion</p></section><section class="slide"><h2 class="t">What changed since Assignment 4</h2><p class="key">Same topic and same idea, but a 4× longer text, a deeper ontology, more rules, outside facts from Wikidata, and real measurements.</p><table class="big"><tr><th></th><th>Assignment 4</th><th>Final project</th><th>Required (1 person)</th></tr>
-<tr><td>Text we read</td><td>~5 pages</td><td><b>whole Wikipedia article (~11,000 words)</b></td><td>full topic</td></tr>
-<tr><td>Nodes / relationships written by hand</td><td>29 / 43</td><td><b>61 / 101</b></td><td>25 / 40</td></tr>
-<tr><td>Ontology (kinds of things)</td><td>5 classes, 2 levels</td><td><b>16 classes, 3 levels</b></td><td>4-5 classes, 2 levels</td></tr>
-<tr><td>Rules that add new facts</td><td>1 rule, 6 facts</td><td><b>3 rules in a chain, 10 facts</b></td><td>1 rule</td></tr>
-<tr><td>Outside knowledge (Wikidata)</td><td>-</td><td><b>22 nodes linked, 18 new relationships</b></td><td>optional</td></tr>
-<tr><td>Test questions</td><td>8</td><td><b>10, with our own correct answers</b></td><td>8</td></tr>
-<tr><td>Speed work</td><td>-</td><td><b>indexes + schema pruning</b></td><td>indexes</td></tr></table>
+<img class="cover" src="file:///Users/emrecalisir/masterrr/inf528-little-prince-kg/figures/images/cover_first_edition.jpg"><p class="credit">Cover of the 1943 first edition (Reynal &amp; Hitchcock), low-resolution, for discussion</p></section><section class="slide"><h2 class="t">What changed since Assignment 4</h2><p class="key">Same topic and same idea, but a 4× longer text, a deeper ontology, more rules, outside facts from Wikidata, and real measurements.</p><table class="big"><tr><th></th><th>Assignment 4</th><th>Final project</th></tr>
+<tr><td>Text we read</td><td>~5 pages</td><td><b>whole Wikipedia article (~11,000 words)</b></td></tr>
+<tr><td>Nodes / relationships written by hand</td><td>29 / 43</td><td><b>61 / 101</b></td></tr>
+<tr><td>Ontology (kinds of things)</td><td>5 classes, 2 levels</td><td><b>16 classes, 3 levels</b></td></tr>
+<tr><td>Rules that add new facts</td><td>1 rule, 6 facts</td><td><b>3 rules in a chain, 10 facts</b></td></tr>
+<tr><td>Outside knowledge (Wikidata)</td><td>-</td><td><b>22 nodes linked, 18 new relationships</b></td></tr>
+<tr><td>Test questions</td><td>8</td><td><b>10, with our own correct answers</b></td></tr>
+<tr><td>Speed work</td><td>-</td><td><b>indexes + schema pruning</b></td></tr></table>
 <p class="note">Pipeline: build the graph (LPG) → add meaning (ontology + rules) → chatbot (GraphRAG) → test it → make it faster</p><div class="num">2</div></section><section class="slide"><h2 class="t">The final Knowledge Graph</h2><p class="key">77 nodes and 129 relationships. Left: the story. Right: the real people and places behind the book. <span class='red'>Red dashed</span> = added by our rules · <span class='green'>green dotted</span> = added from Wikidata.</p><img class="full" style="height:5.2in" src="file:///Users/emrecalisir/masterrr/inf528-little-prince-kg/final/report/full_graph.png"><div class="num">3</div></section><section class="slide"><h2 class="t">Ontology: the dictionary of the graph</h2><p class="key">The ontology says which kinds of things exist and which relationships are allowed between them, so the graph can be checked.</p><div class="cols"><div><pre class="tree">Character
  ├─ Inhabitant   (the six adults)
  ├─ Animal       (Fox, Snake, Sheep ...)
@@ -87,9 +87,9 @@ A query without labels cannot use an index, so the prompt asks the LLM to always
 <ul><li>The LLM spends most of its time reading the prompt, so a shorter prompt means a faster answer</li>
 <li>Same accuracy for qwen3:8b; the 14B model did worse with pruning (5/10)</li>
 <li>If a question names no node, nothing can be pruned and the full schema is sent</li></ul><div class="num">13</div></section><section class="slide"><h2 class="t">Limitations and conclusion</h2><p class="key">The whole pipeline works at a larger scale and every answer says where its facts come from. The next step is checking answers better, not a bigger model.</p><div class="cols"><div><h3>Limitations</h3><ul style="font-size:15pt"><li>All story facts come from one text (Wikipedia); MET and VISITED have no date or place</li>
-<li>Rule R1 assumes that each small planet has exactly one adult</li><li>Only 10 test questions, checked by one person</li>
+<li>Rule R1 assumes that each small planet has exactly one adult</li><li>Only 10 test questions, graded by hand</li>
 <li>Small local models (8B and 14B) on a laptop; the bigger one did not help</li></ul></div>
-<div><h3>Conclusion</h3><ul style="font-size:15pt"><li>Graph written by hand: 61 nodes, 101 relationships, above the 3-person minimum</li>
+<div><h3>Conclusion</h3><ul style="font-size:15pt"><li>Graph written by hand: 61 nodes, 101 relationships</li>
 <li>3-level ontology: every relationship passes its rule</li><li>3 rules in a chain add 10 new facts</li>
 <li>22 nodes linked to Wikidata; answers say book / rule / Wikidata</li>
 <li>Indexes: up to 77% less work; pruning: 40% shorter prompt, 45% faster</li></ul></div></div>

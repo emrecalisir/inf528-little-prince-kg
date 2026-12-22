@@ -1,22 +1,22 @@
 # INF 528 Final Project: The Little Prince, a full-scale GraphRAG system
 
-Topic 7 (one-person team): Emre Çalışır (26421004), Galatasaray University, December 2026.
+Topic 7: Emre Çalışır (26421004), Galatasaray University, December 2026.
 
 This folder scales up Assignment 4 (repository root) into a full GraphRAG system:
 **LPG → Ontology/Inference → GraphRAG chatbot → Evaluation → Performance optimization**, plus the
-optional Wikidata enrichment.
+Wikidata enrichment.
 
 - GitHub repository: https://github.com/emrecalisir/inf528-little-prince-kg (this folder: `final/`)
 - Pull Request to the course repository: https://github.com/turhansultan/INF528/pull/8 (folder `The_Little_Prince_KG/`)
 
-| | Final project | One-person minimum |
-|---|---|---|
-| Hand-written nodes / relationships | 61 / 101 (77 / 129 with Wikidata places and inferred edges) | 25 / 40 |
-| Ontology | 16 classes, 3 levels, 48 properties with domain and range | 4-5 classes, 2 levels |
-| Inference | 3 chained rules (R2 → R3 → R1), 10 inferred relationships | 1 rule |
-| Wikidata | 22 nodes linked, ≥ 2 properties each, 18 relationships with `source: "wikidata"` | optional |
-| Evaluation | 10 questions with gold answers, accuracy table, error analysis | 8 questions |
-| Performance | range indexes (PROFILE before/after) and schema pruning (tokens, time) | indexing |
+| | Final project |
+|---|---|
+| Hand-written nodes / relationships | 61 / 101 (77 / 129 with Wikidata places and inferred edges) |
+| Ontology | 16 classes, 3 levels, 48 properties with domain and range |
+| Inference | 3 chained rules (R2 → R3 → R1), 10 inferred relationships |
+| Wikidata | 22 nodes linked, ≥ 2 properties each, 18 relationships with `source: "wikidata"` |
+| Evaluation | 10 questions with gold answers, accuracy table, error analysis |
+| Performance | range indexes (PROFILE before/after) and schema pruning (tokens, time) |
 
 ## Structure
 

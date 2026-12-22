@@ -55,14 +55,14 @@ SLIDES = [
 <p>INF 528 · Final Project · Topic 7<br>Emre Çalışır (26421004) · Galatasaray University · December 2026</p></div>
 <img class="cover" src="{cover}"><p class="credit">Cover of the 1943 first edition (Reynal &amp; Hitchcock), low-resolution, for discussion</p>"""),
     ("What changed since Assignment 4", key("Same topic and same idea, but a 4× longer text, a deeper ontology, more rules, outside facts from Wikidata, and real measurements.")
-     + """<table class="big"><tr><th></th><th>Assignment 4</th><th>Final project</th><th>Required (1 person)</th></tr>
-<tr><td>Text we read</td><td>~5 pages</td><td><b>whole Wikipedia article (~11,000 words)</b></td><td>full topic</td></tr>
-<tr><td>Nodes / relationships written by hand</td><td>29 / 43</td><td><b>61 / 101</b></td><td>25 / 40</td></tr>
-<tr><td>Ontology (kinds of things)</td><td>5 classes, 2 levels</td><td><b>16 classes, 3 levels</b></td><td>4-5 classes, 2 levels</td></tr>
-<tr><td>Rules that add new facts</td><td>1 rule, 6 facts</td><td><b>3 rules in a chain, 10 facts</b></td><td>1 rule</td></tr>
-<tr><td>Outside knowledge (Wikidata)</td><td>-</td><td><b>22 nodes linked, 18 new relationships</b></td><td>optional</td></tr>
-<tr><td>Test questions</td><td>8</td><td><b>10, with our own correct answers</b></td><td>8</td></tr>
-<tr><td>Speed work</td><td>-</td><td><b>indexes + schema pruning</b></td><td>indexes</td></tr></table>
+     + """<table class="big"><tr><th></th><th>Assignment 4</th><th>Final project</th></tr>
+<tr><td>Text we read</td><td>~5 pages</td><td><b>whole Wikipedia article (~11,000 words)</b></td></tr>
+<tr><td>Nodes / relationships written by hand</td><td>29 / 43</td><td><b>61 / 101</b></td></tr>
+<tr><td>Ontology (kinds of things)</td><td>5 classes, 2 levels</td><td><b>16 classes, 3 levels</b></td></tr>
+<tr><td>Rules that add new facts</td><td>1 rule, 6 facts</td><td><b>3 rules in a chain, 10 facts</b></td></tr>
+<tr><td>Outside knowledge (Wikidata)</td><td>-</td><td><b>22 nodes linked, 18 new relationships</b></td></tr>
+<tr><td>Test questions</td><td>8</td><td><b>10, with our own correct answers</b></td></tr>
+<tr><td>Speed work</td><td>-</td><td><b>indexes + schema pruning</b></td></tr></table>
 <p class="note">Pipeline: build the graph (LPG) → add meaning (ontology + rules) → chatbot (GraphRAG) → test it → make it faster</p>"""),
     ("The final Knowledge Graph", key("77 nodes and 129 relationships. Left: the story. Right: the real people and places behind the book. "
      "<span class='red'>Red dashed</span> = added by our rules · <span class='green'>green dotted</span> = added from Wikidata.")
@@ -145,9 +145,9 @@ A query without labels cannot use an index, so the prompt asks the LLM to always
     ("Limitations and conclusion", key("The whole pipeline works at a larger scale and every answer says where its facts come from. "
      "The next step is checking answers better, not a bigger model.")
      + f"""<div class="cols"><div><h3>Limitations</h3><ul style="font-size:15pt"><li>All story facts come from one text (Wikipedia); MET and VISITED have no date or place</li>
-<li>Rule R1 assumes that each small planet has exactly one adult</li><li>Only 10 test questions, checked by one person</li>
+<li>Rule R1 assumes that each small planet has exactly one adult</li><li>Only 10 test questions, graded by hand</li>
 <li>Small local models (8B and 14B) on a laptop; the bigger one did not help</li></ul></div>
-<div><h3>Conclusion</h3><ul style="font-size:15pt"><li>Graph written by hand: 61 nodes, 101 relationships, above the 3-person minimum</li>
+<div><h3>Conclusion</h3><ul style="font-size:15pt"><li>Graph written by hand: 61 nodes, 101 relationships</li>
 <li>3-level ontology: every relationship passes its rule</li><li>3 rules in a chain add 10 new facts</li>
 <li>22 nodes linked to Wikidata; answers say book / rule / Wikidata</li>
 <li>Indexes: up to 77% less work; pruning: {abs(100 * (tok_p - tok_f) / tok_f):.0f}% shorter prompt, {abs(100 * (t2c_p - t2c_f) / t2c_f):.0f}% faster</li></ul></div></div>
@@ -198,8 +198,8 @@ NOTES = [
   "knowledge graph = bilgi graph'ı · chatbot = soru-cevap programı"
  ],
  [
-  "This slide shows what changed. The source is now the whole Wikipedia article, about four times more text. The graph has 61 nodes and 101 relationships, all written by hand; the minimum for one person is 25 and 40. The two optional parts, Wikidata and schema pruning, are also included.",
-  "node = düğüm · relationship = ilişki · optional = isteğe bağlı"
+  "This slide shows what changed. The source is now the whole Wikipedia article, about four times more text. The graph has 61 nodes and 101 relationships, all written by hand: about twice the size of Assignment 4. It also adds Wikidata and schema pruning.",
+  "node = düğüm · relationship = ilişki"
  ],
  [
   "This is the whole graph. On the left is the story: the prince, the planets, the fox. On the right is the real world: the author, his wife, his friend Léon Werth, the publishers. Red dashed lines come from the rules. Green dotted lines come from Wikidata.",

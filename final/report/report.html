@@ -24,13 +24,13 @@ ul { margin: 3px 0 7px 20px; padding: 0; } li { margin: 3px 0; }
 </style></head><body>
 
 <h1>Scaling the Knowledge Graph: a Full-Scale GraphRAG System<br>for <i>The Little Prince</i></h1>
-<div class="sub">INF 528 Advanced Topics in Computer Engineering, Final Project (topic 7, one-person team)<br>
+<div class="sub">INF 528 Advanced Topics in Computer Engineering, Final Project (topic 7)<br>
 Emre Çalışır (26421004), Galatasaray University, December 2026 · code: <code>https://github.com/emrecalisir/inf528-little-prince-kg</code> (folder <code>final/</code>)</div>
 
 <div class="box"><b>Key results.</b>
 <ul>
 <li><b>Bigger graph, still written by hand:</b> 61 nodes and 101 relationships from the whole Wikipedia article
-(Assignment 4: 29 and 43; one-person minimum: 25 and 40).</li>
+(Assignment 4: 29 and 43).</li>
 <li><b>Meaning and new facts:</b> a 16-class ontology on 3 levels (every relationship passes its domain/range check) and
 3 rules in a chain that add 10 new relationships.</li>
 <li><b>Outside knowledge:</b> 22 nodes linked to Wikidata; every chatbot answer says whether its facts come from the book,
@@ -45,8 +45,8 @@ a bigger code model (qwen2.5-coder:14b) did not do better.</li>
 <p>Assignment 4 built a small Knowledge Graph (KG) for Saint-Exupéry's <i>The Little Prince</i> with the formula
 <i>LPG + Ontology + Inference = Knowledge Graph</i>, and a chatbot on top of it. The final project keeps the topic and the pipeline
 (build the graph → add meaning → chatbot → test → make it faster) and scales it up. The source text is now the whole English
-Wikipedia article (about 11,000 words) instead of two of its sections. We built the graph at the three-person scale and also did the
-two parts that are optional for one person: Wikidata and schema pruning.</p>
+Wikipedia article (about 11,000 words) instead of two of its sections. The project also adds links to Wikidata and
+schema pruning.</p>
 <p>The graph is still written by hand as Cypher <code>CREATE</code> statements (<code>final/cypher/01_lpg_full.cypher</code>); no
 downloaded graph is used. It has <b>61 nodes</b> and <b>101 relationships</b> of 44 types. New in the story:
 the narrator's drawings, the glass globe and screen that protect the rose, the volcanoes and baobabs of B-612, the lamp post and the
@@ -166,7 +166,7 @@ during one test run another program was using the same model.</p>
 <h2>7. Limitations and conclusion</h2>
 <p class="lead">The whole pipeline works at a larger scale, and every answer says where its facts come from.</p>
 <p><b>Limitations.</b> All story facts come from one text, and MET and VISITED have no date or place. Rule R1 assumes one adult per
-small planet. The test set is small (10 questions) and was graded by one person, so the accuracy is an indication, not a benchmark.
+small planet. The test set is small (10 questions) and was graded by hand, so the accuracy is an indication, not a benchmark.
 We used small local models (8B and 14B) on a laptop; the bigger one did not help.</p>
 <p><b>Conclusion.</b> The project scales Assignment 4 to a hand-written graph of 61 nodes, a three-level ontology that every
 relationship obeys, three chained rules, links to 22 Wikidata items and a chatbot that tells book, rule and Wikidata facts
